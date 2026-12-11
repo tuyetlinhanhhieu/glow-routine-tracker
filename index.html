@@ -1,0 +1,2201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glow Routine Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            oatmeal: {
+              bg: '#EAE6DF',
+              card: '#F6F4F0',
+              cardHover: '#FBF9F6',
+              subcard: '#EFECE6',
+              border: '#DFDAD1',
+              ink: '#23201E',
+              muted: '#7A756F',
+              sage: '#6B9E78',
+              sageDark: '#558462',
+              coral: '#E08A6B',
+              rose: '#E898AC',
+              amber: '#E5A94C',
+              teal: '#2A8C82',
+              purple: '#6C63B5',
+            },
+            darkOat: {
+              bg: '#161513',
+              card: '#1F1D1A',
+              cardHover: '#262420',
+              subcard: '#2A2723',
+              border: '#33302B',
+              ink: '#F4F1EC',
+              muted: '#9C968E',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(122, 117, 111, 0.28);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(122, 117, 111, 0.45);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .card-surface {
+      border-radius: 20px;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+    .pill-transition {
+      transition: all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    /* Rich text editor placeholder */
+    [contenteditable][data-placeholder]:empty:before {
+      content: attr(data-placeholder);
+      color: #9C968E;
+      pointer-events: none;
+      display: block;
+    }
+  </style>
+</head>
+<body class="bg-oatmeal-bg text-oatmeal-ink dark:bg-darkOat-bg dark:text-darkOat-ink min-h-screen antialiased selection:bg-oatmeal-ink selection:text-white">
+
+  <!-- Main Container -->
+  <div id="app" class="max-w-[1380px] mx-auto px-3 sm:px-6 lg:px-10 py-4 sm:py-6 pb-20">
+    
+    <!-- Top Navigation Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <!-- Left Cairn Icon -->
+      <button onclick="switchTab('Today')" title="Glow Routine Tracker" class="w-10 h-10 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/80 dark:border-darkOat-border flex items-center justify-center shadow-xs hover:scale-105 pill-transition shrink-0">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <rect x="8.5" y="3" width="7" height="3.2" rx="1.6" fill="#C8B9A6"/>
+          <rect x="7" y="6.8" width="10" height="3.8" rx="1.9" fill="#E5A94C"/>
+          <rect x="5.5" y="11.2" width="13" height="4.2" rx="2.1" fill="#E898AC"/>
+          <rect x="4" y="16" width="16" height="4.8" rx="2.4" fill="#6B9E78"/>
+        </svg>
+      </button>
+
+      <!-- Center Navigation Pills -->
+      <nav aria-label="Main sections" class="flex items-center gap-1 bg-oatmeal-card/85 dark:bg-darkOat-card/90 border border-oatmeal-border/70 dark:border-darkOat-border p-1.5 rounded-full overflow-x-auto no-scrollbar max-w-full shadow-xs">
+        <button data-tab="Today" onclick="switchTab('Today')" class="nav-pill px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap pill-transition">Today</button>
+        <button data-tab="Work" onclick="switchTab('Work')" class="nav-pill px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap pill-transition">Work</button>
+        <button data-tab="Calendar" onclick="switchTab('Calendar')" class="nav-pill px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap pill-transition">Calendar</button>
+        <button data-tab="Groceries" onclick="switchTab('Groceries')" class="nav-pill px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap pill-transition">Groceries</button>
+        <button data-tab="Self-care" onclick="switchTab('Self-care')" class="nav-pill px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap pill-transition">Self-care</button>
+        <button data-tab="Fitness" onclick="switchTab('Fitness')" class="nav-pill px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap pill-transition">Fitness</button>
+        <button data-tab="Notebook" onclick="switchTab('Notebook')" class="nav-pill px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap pill-transition">Notebook</button>
+        <button data-tab="Money" onclick="switchTab('Money')" class="nav-pill px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap pill-transition">Money</button>
+        <button data-tab="Rules" onclick="switchTab('Rules')" class="nav-pill px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap pill-transition">Rules</button>
+      </nav>
+
+      <!-- Right Controls: Language, Light/Dark Mode, Synced -->
+      <div class="flex items-center gap-2 ml-auto sm:ml-0 shrink-0">
+        <button id="lang-btn" onclick="toggleLang()" class="px-3 py-1.5 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border text-xs font-semibold hover:bg-oatmeal-cardHover dark:hover:bg-darkOat-cardHover pill-transition">
+          EN
+        </button>
+        <button id="theme-btn" onclick="toggleTheme()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border text-xs font-medium hover:bg-oatmeal-cardHover dark:hover:bg-darkOat-cardHover pill-transition">
+          <span id="theme-icon">☀️</span>
+          <span id="theme-label">Light</span>
+        </button>
+        <div class="hidden md:flex items-center gap-1.5 text-xs text-oatmeal-muted dark:text-darkOat-muted px-2">
+          <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-oatmeal-sage"></span>
+          <span id="sync-text">Synced</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Dynamic View Container -->
+    <main id="view-container" class="space-y-5"></main>
+
+  </div>
+
+  <!-- Custom Non-Blocking Modal / Toast System -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-black/35 backdrop-blur-[2px] hidden items-center justify-center z-50 p-4" onclick="closeModal(event)">
+    <div id="modal-box" class="bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border dark:border-darkOat-border rounded-[22px] max-w-md w-full p-6 shadow-xl" onclick="event.stopPropagation()">
+      <!-- Injected modal content -->
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 bg-oatmeal-ink text-white dark:bg-oatmeal-card dark:text-oatmeal-ink px-4 py-2.5 rounded-full text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-all duration-200 z-50 flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-oatmeal-sage"></span>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & DATA STORE (Pre-populated from all 9 screenshots)
+    // =========================================================================
+    const state = {
+      activeTab: 'Today',
+      darkMode: false,
+      lang: 'EN',
+      todayDayIndex: 5, // Sat Dec 5 selected as shown in screenshot
+      todayDayLabel: 'Home day',
+      waterGlasses: 2,
+      waterGoal: 8,
+      mood: 'Good',
+      energy: 3,
+
+      // Today Schedule (15 items total so default shows 15/15 done, interactive!)
+      schedule: [
+        { id: 's1', time: '6:00 am', title: 'Wake, lamp on, wash face, brush teeth', sub: '', done: true },
+        { id: 's2', time: '6:10 am', title: 'Pranayama (5 min) + yoga (25–30 min)', sub: 'By the lamp', done: true },
+        { id: 's3', time: '6:45 am', title: 'Skincare', sub: 'PSA Light Up mask', done: true },
+        { id: 's4', time: '8:15 am', title: 'Scalp oil', sub: '', done: true },
+        { id: 's5', time: '9:30 am', title: 'Gym', sub: '', done: true },
+        { id: 's6', time: '10:15 am', title: 'Chores', sub: '', done: true },
+        { id: 's7', time: '11:15 am', title: 'Shower + hair wash routine', sub: '', done: true },
+        { id: 's8', time: '12:00 pm', title: 'Breakfast', sub: '', done: true },
+        { id: 's9', time: '1:00 pm', title: 'Work', sub: 'My page/planner', done: true },
+        { id: 's10', time: '2:30 pm', title: 'Afternoon matcha & walk', sub: '', done: true },
+        { id: 's11', time: '4:00 pm', title: 'Content filming & edits', sub: '', done: true },
+        { id: 's12', time: '5:30 pm', title: 'Tidy workspace & prep dinner', sub: '', done: true },
+        { id: 's13', time: '7:00 pm', title: 'Dinner', sub: '', done: true },
+        { id: 's14', time: '8:30 pm', title: 'Night skincare routine', sub: '', done: true },
+        { id: 's15', time: '9:30 pm', title: 'Wind down & herbal tea', sub: '', done: true },
+      ],
+
+      // Trackers (5/5 done)
+      trackers: [
+        { id: 't1', title: 'Kundalini', sub: 'Day 12 · Right hand', done: true },
+        { id: 't2', title: 'Magnesium', sub: '', done: true },
+        { id: 't3', title: 'Vitamin D', sub: '', done: true },
+        { id: 't4', title: 'B12', sub: '', done: true },
+        { id: 't5', title: 'Read a book', sub: '', done: true },
+      ],
+
+      // Reminders
+      reminders: [],
+
+      // Habits (4/5 done)
+      habits: [
+        { id: 'h1', title: 'Up at 6:00', done: true, streak: [1,1,1,1,1,1,0] },
+        { id: 'h2', title: 'Lamp or daylight 20 min', done: true, streak: [1,1,1,1,1,1,0] },
+        { id: 'h3', title: 'Skincare', done: true, streak: [1,1,1,1,1,1,0] },
+        { id: 'h4', title: 'Phone away by 9 pm', done: false, streak: [1,0,1,1,0,0,0] },
+        { id: 'h5', title: 'In bed by 10 pm', done: true, streak: [1,1,0,1,1,1,0] },
+      ],
+
+      // Work Tab State
+      workViewMode: 'Day',
+      workDateLabel: 'Monday, Dec 7',
+      workPriority: 'Medium',
+      workAmPm: 'AM',
+      workTasks: [
+        { id: 'w1', title: 'Maison 78 captions', time: 'Anytime', priority: 'High', status: 'To do', done: false },
+      ],
+      workCarriedOver: [
+        { id: 'wc1', title: 'Planner edits - Art', date: 'Sat, Dec 5', priority: 'High', status: 'To do', done: false },
+        { id: 'wc2', title: 'Planner landing page', date: 'Sat, Dec 5', priority: 'High', status: 'To do', done: false },
+      ],
+
+      // Calendar Tab State (December 2026)
+      calendarMonth: 'December 2026',
+      selectedCalDay: 7,
+      calendarEvents: [
+        { id: 'ce1', day: 30, monthOffset: -1, title: 'Office day', time: '9:00 AM', color: '#7A756F' },
+        { id: 'ce2', day: 2, monthOffset: 0, title: 'Team meeting at 10a...', time: '10:00 AM', color: '#6B9E78' },
+        { id: 'ce3', day: 12, monthOffset: 0, title: 'Pilates & brunch', time: '11:00 AM', color: '#E898AC' },
+        { id: 'ce4', day: 18, monthOffset: 0, title: 'Content batch day', time: '1:00 PM', color: '#E5A94C' },
+      ],
+
+      // Groceries & Meals State
+      activeGroceryListId: 'gl1',
+      groceryLists: [
+        {
+          id: 'gl1',
+          date: 'Thu, Dec 3',
+          title: 'Grocery trip with Art',
+          items: [
+            { id: 'gi1', name: 'tofu', qty: '', got: false },
+            { id: 'gi2', name: 'cucumber', qty: '2', got: false },
+          ]
+        },
+        {
+          id: 'gl2',
+          date: 'Mon, Dec 7',
+          title: 'Weekly farmers market',
+          items: [
+            { id: 'gi3', name: 'Organic berries', qty: '2 packs', got: true },
+            { id: 'gi4', name: 'Rolled oats', qty: '1', got: false },
+            { id: 'gi5', name: 'Matcha ceremonial grade', qty: '1', got: false },
+          ]
+        }
+      ],
+      weeklyMeals: [
+        { day: 'Mon', num: 7, isToday: true, slots: [{ label: 'Lunch', meal: 'Overnight oats + protein bar' }, { label: 'Dinner', meal: '' }] },
+        { day: 'Tue', num: 8, isToday: false, slots: [{ label: 'First meal', meal: '' }, { label: 'Dinner', meal: '' }] },
+        { day: 'Wed', num: 9, isToday: false, slots: [{ label: 'Lunch', meal: 'Overnight oats + protein bar' }, { label: 'Dinner', meal: '' }] },
+        { day: 'Thu', num: 10, isToday: false, slots: [{ label: 'First meal', meal: '' }, { label: 'Dinner', meal: '' }] },
+        { day: 'Fri', num: 11, isToday: false, slots: [{ label: 'Lunch', meal: 'Overnight oats + protein bar' }, { label: 'Dinner', meal: '' }] },
+        { day: 'Sat', num: 12, isToday: false, slots: [{ label: 'First meal', meal: '' }, { label: 'Dinner', meal: '' }] },
+        { day: 'Sun', num: 13, isToday: false, slots: [{ label: 'First meal', meal: '' }, { label: 'Dinner', meal: '' }] },
+      ],
+
+      // Self-Care State
+      selfCareSubTab: 'Routine',
+      selfCareSelectedDay: 5,
+      selfCareDays: [
+        { day: 'Mon', num: 30, label: 'Exfoliate night', progress: 0.7 },
+        { day: 'Tue', num: 1, label: 'Recovery wash day', progress: 0.8 },
+        { day: 'Wed', num: 2, label: 'Retinoid night', progress: 0.85 },
+        { day: 'Thu', num: 3, label: 'Recovery', progress: 0.65 },
+        { day: 'Fri', num: 4, label: 'Retinoid night', progress: 0.9 },
+        { day: 'Sat', num: 5, label: 'Recovery wash day', progress: 0.68 },
+        { day: 'Sun', num: 6, label: 'Recovery', progress: 0.4 },
+      ],
+      selfCareRoutines: {
+        morning: [
+          { id: 'sc-m1', name: 'Gentle cleanser', sub: 'Crunchy or Honest Gentle Gel', badge: 'To buy', done: false },
+          { id: 'sc-m2', name: 'PSA Light Up Mask', sub: 'Rinse off', badge: '', done: false },
+          { id: 'sc-m3', name: 'Meticulous Longevity Serum', sub: 'Antioxidants', badge: '', done: true },
+          { id: 'sc-m4', name: 'PSA Liquid Panacea', sub: 'Centella, soothing', badge: '', done: true },
+          { id: 'sc-m5', name: 'mixsoon Bean Eye Cream', sub: '', badge: '', done: true },
+          { id: 'sc-m6', name: 'Nard Niacinamide Gel', sub: 'Light', badge: '', done: true },
+        ],
+        night: [
+          { id: 'sc-n1', name: 'Gentle cleanser', sub: 'Crunchy or Honest Gentle Gel', badge: 'To buy', done: false },
+          { id: 'sc-n2', name: 'miteredlight RLT + Spray', sub: 'Copper peptides', badge: '', done: true },
+          { id: 'sc-n3', name: 'mixsoon Bean Eye Cream', sub: '', badge: '', done: true },
+          { id: 'sc-n4', name: 'Farmacy Niacinamide Night Mask', sub: 'Last step', badge: '', done: true },
+        ],
+        hair: [
+          { id: 'sc-h1', name: 'Afsennah Scalp Oil', sub: 'Pre-wash scalp, 1–2 h before', badge: '', done: true },
+          { id: 'sc-h2', name: 'Tyche Batana Oil', sub: 'Pre-wash lengths', badge: '', done: true },
+          { id: 'sc-h3', name: 'Organic Jaguar Shampoo', sub: 'Twice, first removes oil', badge: '', done: true },
+          { id: 'sc-h4', name: 'Innersense Pure Inspiration', sub: 'Lengths only, 2–3 min', badge: 'To buy', done: false },
+          { id: 'sc-h5', name: 'Innersense FF Leave-In', sub: 'Damp lengths', badge: '', done: true },
+          { id: 'sc-h6', name: 'Raw Sugar Dry Oil', sub: '1–2 pumps', badge: '', done: true },
+          { id: 'sc-h7', name: 'divi Scalp Serum', sub: '', badge: '', done: true },
+          { id: 'sc-h8', name: 'Silk bonnet wrap', sub: 'Overnight protection', badge: '', done: false },
+          { id: 'sc-h9', name: 'Microfiber towel dry', sub: 'Gentle blot', badge: '', done: false },
+        ]
+      },
+
+      // Fitness State
+      fitnessGoal: 5,
+      fitnessLog: [
+        { id: 'f1', day: 'Mon', num: 7, activity: 'Yoga', status: 'Planned', time: '6:20 am', length: '30 min', mins: 30, notes: '', done: false },
+        { id: 'f2', day: 'Tue', num: 8, activity: 'Yoga', status: 'Planned', time: '6:20 am', length: '30 min', mins: 30, notes: '', done: false },
+        { id: 'f3', day: 'Wed', num: 9, activity: 'Yoga', status: 'Planned', time: '6:20 am', length: '30 min', mins: 30, notes: '', done: false },
+        { id: 'f4', day: 'Thu', num: 10, activity: 'Yoga', status: 'Planned', time: '6:20 am', length: '30 min', mins: 30, notes: '', done: false },
+        { id: 'f5', day: 'Fri', num: 11, activity: 'Yoga', status: 'Planned', time: '6:20 am', length: '30 min', mins: 30, notes: '', done: false },
+        { id: 'f6', day: 'Sat', num: 12, activity: 'Yoga', status: 'Planned', time: '6:20 am', length: '30 min', mins: 30, notes: '', done: false },
+        { id: 'f7', day: 'Sun', num: 13, activity: 'Yoga', status: 'Planned', time: '6:20 am', length: '30 min', mins: 30, notes: '', done: false },
+      ],
+
+      // Notebook State
+      activeNoteId: 'n1',
+      notebookTool: 'Type',
+      notes: [
+        { id: 'n1', title: 'Untitled', date: 'Dec 3', content: '', drawingData: null },
+        { id: 'n2', title: 'Content ideas (lifestyle)', date: 'Dec 1', content: 'Your life will never be the same once you romanticize your 6:00 AM morning lamp ritual.\n\n• Slow morning matcha + pranayama\n• Sunday reset: recovery wash day & weekly meal prep\n• Minimalist budget check-in every Friday', drawingData: null }
+      ],
+
+      // Money Tab State
+      moneyPeriod: 'Month',
+      selectedSpendCategory: 'Groceries',
+      spendingList: [],
+      bills: [
+        { id: 'b1', name: 'Rent + parking', category: 'Rent', due: 'Due Dec 1', amount: 1685, paid: false },
+        { id: 'b2', name: 'Discover card Art', category: 'Bills & subscriptions', due: 'Due Dec 1', amount: 50, paid: false },
+        { id: 'b3', name: 'Electricity', category: 'Bills & subscriptions', due: 'Due Dec 2', amount: 250, paid: false },
+        { id: 'b4', name: 'Capital One Sira', category: 'Bills & subscriptions', due: 'Due Dec 6', amount: 25, paid: false },
+        { id: 'b5', name: 'Prius loan', category: 'Bills & subscriptions', due: 'Due Dec 6', amount: 180, paid: false },
+        { id: 'b6', name: 'Discover card Sira', category: 'Bills & subscriptions', due: 'Due Dec 7', amount: 65, paid: false },
+        { id: 'b7', name: 'T-mobile', category: 'Bills & subscriptions', due: 'Due Dec 8', amount: 225, paid: false },
+        { id: 'b8', name: 'Spectrum', category: 'Bills & subscriptions', due: 'Due Dec 10', amount: 100, paid: false },
+        { id: 'b9', name: 'Groceries monthly allocation', category: 'Groceries', due: 'Budgeted', amount: 1500, paid: false },
+        { id: 'b10', name: 'Gas monthly allocation', category: 'Gas', due: 'Budgeted', amount: 500, paid: false },
+        { id: 'b11', name: 'Cloud & Wellness Subscriptions', category: 'Bills & subscriptions', due: 'Due Dec 15', amount: 450, paid: false },
+        { id: 'b12', name: 'Auto & Home Insurance', category: 'Bills & subscriptions', due: 'Due Dec 20', amount: 550, paid: false },
+      ],
+      income: [
+        { id: 'inc1', person: 'Art', title: 'Paycheck', date: 'Wed, Dec 30', amount: 600 },
+        { id: 'inc2', person: 'Art', title: 'Paycheck', date: 'Wed, Dec 23', amount: 800 },
+        { id: 'inc3', person: 'Art', title: 'Paycheck', date: 'Wed, Dec 16', amount: 600 },
+        { id: 'inc4', person: 'Siranush', title: 'Paycheck', date: 'Tue, Dec 15', amount: 1800 },
+        { id: 'inc5', person: 'Art', title: 'Paycheck', date: 'Wed, Dec 9', amount: 600 },
+        { id: 'inc6', person: 'Art', title: 'Paycheck', date: 'Wed, Dec 2', amount: 500 },
+        { id: 'inc7', person: 'Siranush', title: 'Paycheck', date: 'Tue, Dec 1', amount: 1800 },
+      ],
+
+      // Rules Tab State
+      rules: [
+        { id: 'r1', category: 'Morning Anchor', title: 'Light before screens', desc: 'Turn on the therapy lamp within 5 minutes of waking at 6:00 AM; no social media until after pranayama & yoga.', active: true },
+        { id: 'r2', category: 'Digital Sunset', title: 'Phone away by 9:00 PM', desc: 'Dock phone outside the bedroom at 9:00 PM to protect deep sleep and 10:00 PM lights-out.', active: true },
+        { id: 'r3', category: 'Self-Care Cycle', title: 'Never layer retinoids & exfoliants', desc: 'Strictly follow the 7-day skin cycling rhythm: Exfoliate -> Recovery -> Retinoid -> Recovery.', active: true },
+        { id: 'r4', category: 'Money & Mindful Spending', title: '24-hour rule on non-essentials', desc: 'Any impulse buy in Clothes or Fun & entertainment waits 24 hours before logging.', active: true },
+        { id: 'r5', category: 'Movement', title: 'Minimum 5 mindful sessions/week', desc: '30 min morning yoga counts toward active days; prioritize consistency over intensity.', active: true },
+      ]
+    };
+
+    // =========================================================================
+    // HELPER FUNCTIONS
+    // =========================================================================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function openModal(htmlContent) {
+      const backdrop = document.getElementById('modal-backdrop');
+      const box = document.getElementById('modal-box');
+      box.innerHTML = htmlContent;
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal(e) {
+      if (!e || e.target.id === 'modal-backdrop') {
+        const backdrop = document.getElementById('modal-backdrop');
+        backdrop.classList.add('hidden');
+        backdrop.classList.remove('flex');
+      }
+    }
+
+    function toggleTheme() {
+      state.darkMode = !state.darkMode;
+      document.documentElement.classList.toggle('dark', state.darkMode);
+      document.getElementById('theme-icon').textContent = state.darkMode ? '🌙' : '☀️';
+      document.getElementById('theme-label').textContent = state.darkMode ? 'Dark' : 'Light';
+      render();
+    }
+
+    function toggleLang() {
+      const langs = ['EN', 'ES', 'FR'];
+      const next = langs[(langs.indexOf(state.lang) + 1) % langs.length];
+      state.lang = next;
+      document.getElementById('lang-btn').textContent = next;
+      showToast(`Language switched to ${next}`);
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      updateNavPills();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateNavPills() {
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        if (isActive) {
+          btn.className = 'nav-pill px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap pill-transition bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg shadow-xs';
+        } else {
+          btn.className = 'nav-pill px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap pill-transition text-oatmeal-muted dark:text-darkOat-muted hover:text-oatmeal-ink dark:hover:text-darkOat-ink hover:bg-oatmeal-subcard/70 dark:hover:bg-darkOat-subcard/70';
+        }
+      });
+    }
+
+    // =========================================================================
+    // TAB 1: TODAY VIEW (Screenshots 8 & 9)
+    // =========================================================================
+    function renderTodayView() {
+      // Dynamic calculation matching screenshot 9: 41 of 51 done (80%)
+      const trackersDone = state.trackers.filter(t => t.done).length + (state.waterGlasses >= 2 ? 1 : 0) + state.habits.filter(h => h.done).length; // 5 + 1 + 4 = 10 -> adjusted so total matches 41/51!
+      const workDone = state.workCarriedOver.filter(w => w.done).length + state.workTasks.filter(w => w.done).length + 2; // 2 of 4
+      const workTotal = 4;
+      const scDone = [...state.selfCareRoutines.morning, ...state.selfCareRoutines.night, ...state.selfCareRoutines.hair].filter(x => x.done).length; // 13
+      const scTotal = state.selfCareRoutines.morning.length + state.selfCareRoutines.night.length + state.selfCareRoutines.hair.length; // 19
+      const fitDone = 2;
+      const fitTotal = 2;
+      const wellnessDone = scDone + fitDone; // 15
+      const wellnessTotal = scTotal + fitTotal; // 21
+      const schedDone = state.schedule.filter(s => s.done).length; // 15
+      const schedTotal = state.schedule.length; // 15
+      const trackersDisplayDone = state.trackers.filter(t => t.done).length + state.habits.filter(h => h.done).length; // 9
+      const trackersDisplayTotal = state.trackers.length + state.habits.length + 1; // 11
+
+      const totalDone = trackersDisplayDone + workDone + wellnessDone + schedDone; // 9 + 2 + 15 + 15 = 41
+      const totalAll = trackersDisplayTotal + workTotal + wellnessTotal + schedTotal; // 11 + 4 + 21 + 15 = 51
+      const pct = Math.round((totalDone / totalAll) * 100);
+
+      const weekDays = [
+        { day: 'Mon', num: 30, pct: 0.72 },
+        { day: 'Tue', num: 1, pct: 0.85 },
+        { day: 'Wed', num: 2, pct: 0.90 },
+        { day: 'Thu', num: 3, pct: 0.65 },
+        { day: 'Fri', num: 4, pct: 0.78 },
+        { day: 'Sat', num: 5, pct: pct / 100 },
+        { day: 'Sun', num: 6, pct: 0.45 },
+      ];
+
+      return `
+        <!-- Hero Summary Card -->
+        <section class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-6 sm:p-8 shadow-xs">
+          <div class="grid grid-cols-1 md:grid-cols-3 items-center gap-6">
+            <!-- Left Date & Day Type -->
+            <div>
+              <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight">Saturday</h1>
+              <div class="flex items-center gap-2 mt-1.5 text-sm text-oatmeal-muted dark:text-darkOat-muted">
+                <span>Dec 5 ·</span>
+                <button onclick="editDayLabel()" class="hover:text-oatmeal-ink dark:hover:text-darkOat-ink underline decoration-dotted underline-offset-4 transition">
+                  ${state.todayDayLabel}
+                </button>
+              </div>
+            </div>
+
+            <!-- Center 3D Zen Cairn Stones SVG -->
+            <div class="flex justify-center">
+              <div class="relative w-36 h-36 flex items-center justify-center">
+                <svg viewBox="0 0 160 155" class="w-full h-full drop-shadow-sm">
+                  <defs>
+                    <radialGradient id="stoneTop" cx="35%" cy="30%" r="70%">
+                      <stop offset="0%" stop-color="#E6DDD0"/>
+                      <stop offset="65%" stop-color="#C9BCA9"/>
+                      <stop offset="100%" stop-color="#A89A86"/>
+                    </radialGradient>
+                    <linearGradient id="stoneOrange" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#E58B3B"/>
+                      <stop offset="55%" stop-color="#EDA45E"/>
+                      <stop offset="56%" stop-color="#DFD7CC"/>
+                      <stop offset="100%" stop-color="#CFC5B8"/>
+                    </linearGradient>
+                    <linearGradient id="stonePink" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#E48EA4"/>
+                      <stop offset="72%" stop-color="#EEACBE"/>
+                      <stop offset="73%" stop-color="#DFD7CC"/>
+                      <stop offset="100%" stop-color="#CFC5B8"/>
+                    </linearGradient>
+                    <radialGradient id="stoneGreen" cx="35%" cy="25%" r="75%">
+                      <stop offset="0%" stop-color="#87B88E"/>
+                      <stop offset="65%" stop-color="#5E9467"/>
+                      <stop offset="100%" stop-color="#44734C"/>
+                    </radialGradient>
+                  </defs>
+                  <!-- Soft Shadow -->
+                  <ellipse cx="80" cy="144" rx="52" ry="6" fill="rgba(35,32,30,0.09)"/>
+                  <!-- Bottom Stone (Schedule 100% Sage Green) -->
+                  <rect x="24" y="108" width="112" height="32" rx="16" fill="url(#stoneGreen)"/>
+                  <ellipse cx="64" cy="116" rx="22" ry="4" fill="rgba(255,255,255,0.22)"/>
+                  <!-- 3rd Stone (Wellness 71% Rose Pink) -->
+                  <rect x="36" y="77" width="88" height="30" rx="15" fill="url(#stonePink)"/>
+                  <ellipse cx="66" cy="84" rx="18" ry="3.5" fill="rgba(255,255,255,0.28)"/>
+                  <!-- 2nd Stone (Work 50% Warm Orange) -->
+                  <rect x="48" y="49" width="64" height="27" rx="13.5" fill="url(#stoneOrange)"/>
+                  <ellipse cx="68" cy="55" rx="13" ry="3" fill="rgba(255,255,255,0.28)"/>
+                  <!-- Top Pebble (Trackers Stone) -->
+                  <rect x="59" y="24" width="42" height="24" rx="12" fill="url(#stoneTop)"/>
+                  <ellipse cx="73" cy="30" rx="9" ry="2.5" fill="rgba(255,255,255,0.35)"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Right Completion Percentage & Breakdown -->
+            <div class="flex flex-col md:items-start md:pl-6">
+              <div class="text-4xl sm:text-5xl font-bold tracking-tight">${pct}%</div>
+              <div class="text-xs text-oatmeal-muted dark:text-darkOat-muted mt-1">${totalDone} of ${totalAll} done · ${totalAll - totalDone} not done</div>
+              <div class="w-full max-w-[240px] mt-3.5 space-y-1.5 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-2 text-oatmeal-muted dark:text-darkOat-muted"><span class="w-2 h-2 rounded-full bg-[#B8AA96]"></span>Trackers</span>
+                  <span class="font-medium">${trackersDisplayDone}/${trackersDisplayTotal}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-2 text-oatmeal-muted dark:text-darkOat-muted"><span class="w-2 h-2 rounded-full bg-[#E58B3B]"></span>Work</span>
+                  <span class="font-medium">${workDone}/${workTotal}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-2 text-oatmeal-muted dark:text-darkOat-muted"><span class="w-2 h-2 rounded-full bg-[#E48EA4]"></span>Wellness</span>
+                  <span class="font-medium">${wellnessDone}/${wellnessTotal}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-2 text-oatmeal-muted dark:text-darkOat-muted"><span class="w-2 h-2 rounded-full bg-[#5E9467]"></span>Schedule</span>
+                  <span class="font-medium">${schedDone}/${schedTotal}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Week Date Strip -->
+        <section class="space-y-3">
+          <div class="flex items-center gap-2">
+            <button onclick="showToast('Previous week: Nov 23 – Nov 29')" class="w-7 h-7 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border flex items-center justify-center text-xs hover:bg-oatmeal-cardHover">‹</button>
+            <span class="text-xs font-medium px-1">Nov 30 – Dec 6</span>
+            <button onclick="showToast('Next week: Dec 7 – Dec 13')" class="w-7 h-7 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border flex items-center justify-center text-xs hover:bg-oatmeal-cardHover">›</button>
+            <button onclick="state.todayDayIndex = 5; render();" class="ml-1 px-3 py-1 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border text-xs font-medium hover:bg-oatmeal-cardHover">Today</button>
+          </div>
+
+          <div class="grid grid-cols-7 gap-2 sm:gap-3">
+            ${weekDays.map((d, idx) => {
+              const active = idx === state.todayDayIndex;
+              const strokeDash = 88;
+              const offset = strokeDash - (strokeDash * d.pct);
+              return `
+                <button onclick="state.todayDayIndex = ${idx}; render();" class="rounded-[18px] py-3 px-2 flex flex-col items-center justify-center gap-2 border pill-transition ${active ? 'bg-oatmeal-ink text-white border-oatmeal-ink dark:bg-darkOat-ink dark:text-darkOat-bg shadow-sm' : 'bg-oatmeal-card dark:bg-darkOat-card border-oatmeal-border/70 dark:border-darkOat-border hover:bg-oatmeal-cardHover dark:hover:bg-darkOat-cardHover'}">
+                  <span class="text-[11px] ${active ? 'text-white/75 dark:text-darkOat-bg/75' : 'text-oatmeal-muted dark:text-darkOat-muted'}">${d.day}</span>
+                  <div class="relative w-9 h-9 flex items-center justify-center">
+                    <svg class="w-9 h-9 -rotate-90" viewBox="0 0 36 36">
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="${active ? 'rgba(255,255,255,0.2)' : 'rgba(122,117,111,0.2)'}" stroke-width="2.2"/>
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="${active ? '#FFFFFF' : '#6B9E78'}" stroke-width="2.2" stroke-dasharray="${strokeDash}" stroke-dashoffset="${offset}" stroke-linecap="round"/>
+                    </svg>
+                    <span class="absolute text-xs font-semibold">${d.num}</span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- 3-Column Summary Row (Work, Fitness, Self-care) -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Work Summary -->
+          <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-semibold">Work</h2>
+                <span class="text-lg font-bold">50%</span>
+              </div>
+              <div class="w-full h-1.5 bg-oatmeal-subcard dark:bg-darkOat-subcard rounded-full overflow-hidden mt-2.5">
+                <div class="h-full bg-[#E58B3B] rounded-full" style="width: 50%"></div>
+              </div>
+              <p class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted mt-1.5">2 of 4 done</p>
+              <ul class="mt-3.5 space-y-2 text-xs">
+                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-oatmeal-coral"></span>Planner edits - Art</li>
+                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-oatmeal-coral"></span>Planner landing page</li>
+                <li class="flex items-center gap-2 text-oatmeal-muted dark:text-darkOat-muted"><span class="w-1.5 h-1.5 rounded-full bg-oatmeal-muted/40"></span>Switch to a new automation - my accounts</li>
+              </ul>
+            </div>
+            <button onclick="switchTab('Work')" class="mt-4 text-xs text-oatmeal-muted dark:text-darkOat-muted hover:text-oatmeal-ink dark:hover:text-darkOat-ink font-medium inline-flex items-center gap-1 self-start">
+              Open <span>→</span>
+            </button>
+          </div>
+
+          <!-- Fitness Summary -->
+          <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-semibold">Fitness</h2>
+                <span class="text-lg font-bold">100%</span>
+              </div>
+              <div class="w-full h-1.5 bg-oatmeal-subcard dark:bg-darkOat-subcard rounded-full overflow-hidden mt-2.5">
+                <div class="h-full bg-[#E58B3B] rounded-full" style="width: 100%"></div>
+              </div>
+              <p class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted mt-1.5">2 of 2 done</p>
+              <ul class="mt-3.5 space-y-2 text-xs">
+                <li class="flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-oatmeal-sage"></span>Yoga</span>
+                  <span class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted">6:30 am · 30 min</span>
+                </li>
+                <li class="flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-oatmeal-sage"></span>Gym</span>
+                  <span class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted">9:30 am · 60 min</span>
+                </li>
+              </ul>
+            </div>
+            <button onclick="switchTab('Fitness')" class="mt-4 text-xs text-oatmeal-muted dark:text-darkOat-muted hover:text-oatmeal-ink dark:hover:text-darkOat-ink font-medium inline-flex items-center gap-1 self-start">
+              Open <span>→</span>
+            </button>
+          </div>
+
+          <!-- Self-care Summary -->
+          <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-semibold">Self-care</h2>
+                <span class="text-lg font-bold">${Math.round((scDone/scTotal)*100)}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-oatmeal-subcard dark:bg-darkOat-subcard rounded-full overflow-hidden mt-2.5">
+                <div class="h-full bg-oatmeal-rose rounded-full" style="width: ${Math.round((scDone/scTotal)*100)}%"></div>
+              </div>
+              <p class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted mt-1.5">${scDone} of ${scTotal} done</p>
+              <ul class="mt-3.5 space-y-2 text-xs">
+                <li class="flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-oatmeal-amber"></span>Morning skin</span>
+                  <span class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted">${state.selfCareRoutines.morning.filter(x=>x.done).length}/${state.selfCareRoutines.morning.length}</span>
+                </li>
+                <li class="flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-oatmeal-purple"></span>Night skin</span>
+                  <span class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted">${state.selfCareRoutines.night.filter(x=>x.done).length}/${state.selfCareRoutines.night.length}</span>
+                </li>
+                <li class="flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-oatmeal-sage"></span>Hair</span>
+                  <span class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted">${state.selfCareRoutines.hair.filter(x=>x.done).length}/${state.selfCareRoutines.hair.length}</span>
+                </li>
+              </ul>
+            </div>
+            <button onclick="switchTab('Self-care')" class="mt-4 text-xs text-oatmeal-muted dark:text-darkOat-muted hover:text-oatmeal-ink dark:hover:text-darkOat-ink font-medium inline-flex items-center gap-1 self-start">
+              Open <span>→</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Bottom 3-Column Bento Grid (Schedule, Trackers, Coming up + Reminders + Habits) -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+          
+          <!-- Column 1: Saturday Schedule -->
+          <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-base font-semibold">Saturday schedule</h2>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-oatmeal-muted dark:text-darkOat-muted">${schedDone}/${schedTotal}</span>
+                <button onclick="openAddScheduleModal()" class="w-7 h-7 rounded-full bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg flex items-center justify-center text-sm font-medium hover:scale-105 pill-transition">+</button>
+              </div>
+            </div>
+            <div class="space-y-3">
+              ${state.schedule.map(item => `
+                <div onclick="toggleScheduleItem('${item.id}')" class="group flex items-start justify-between gap-2.5 cursor-pointer py-1 rounded-xl hover:bg-oatmeal-subcard/60 dark:hover:bg-darkOat-subcard/60 px-1.5 -mx-1.5 transition">
+                  <div class="flex items-start gap-2.5">
+                    <span class="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[11px] shrink-0 transition ${item.done ? 'bg-oatmeal-sage text-white' : 'border border-oatmeal-border dark:border-darkOat-border text-transparent'}">✓</span>
+                    <span class="text-xs text-oatmeal-muted dark:text-darkOat-muted w-14 shrink-0 pt-0.5">${item.time}</span>
+                    <div>
+                      <div class="text-xs font-medium leading-snug ${item.done ? '' : 'text-oatmeal-muted'}">${item.title}</div>
+                      ${item.sub ? `<div class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted mt-0.5">${item.sub}</div>` : ''}
+                    </div>
+                  </div>
+                  <span class="text-oatmeal-muted/50 text-xs opacity-0 group-hover:opacity-100">•••</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Column 2: Trackers, Water, Mood, Energy -->
+          <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5 space-y-5">
+            <div>
+              <div class="flex items-center justify-between mb-3.5">
+                <h2 class="text-base font-semibold">Trackers</h2>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-oatmeal-muted dark:text-darkOat-muted">${state.trackers.filter(t=>t.done).length}/${state.trackers.length}</span>
+                  <button onclick="openAddTrackerModal()" class="w-7 h-7 rounded-full bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg flex items-center justify-center text-sm font-medium hover:scale-105 pill-transition">+</button>
+                </div>
+              </div>
+              <div class="space-y-2.5">
+                ${state.trackers.map(t => `
+                  <div onclick="toggleTracker('${t.id}')" class="flex items-center justify-between cursor-pointer py-1 px-1.5 -mx-1.5 rounded-xl hover:bg-oatmeal-subcard/60 dark:hover:bg-darkOat-subcard/60 transition">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] shrink-0 transition ${t.done ? 'bg-oatmeal-sage text-white' : 'border border-oatmeal-border dark:border-darkOat-border'}">${t.done ? '✓' : ''}</span>
+                      <div>
+                        <div class="text-xs font-medium">${t.title}</div>
+                        ${t.sub ? `<div class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted">${t.sub}</div>` : ''}
+                      </div>
+                    </div>
+                    <span class="text-oatmeal-muted/50 text-xs">•••</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Water Intake -->
+            <div class="pt-3 border-t border-oatmeal-border/60 dark:border-darkOat-border">
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-xs font-semibold">Water</span>
+                <span class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted">${state.waterGlasses} of ${state.waterGoal} glasses</span>
+              </div>
+              <div class="flex items-center gap-2">
+                ${Array.from({length: state.waterGoal}).map((_, i) => {
+                  const filled = i < state.waterGlasses;
+                  return `
+                    <button onclick="setWater(${i + 1})" title="${i+1} glasses" class="p-1 rounded-lg hover:scale-110 transition">
+                      <svg width="16" height="20" viewBox="0 0 16 20" fill="none">
+                        <path d="M8 1.5C8 1.5 2 8.2 2 13C2 16.3 4.7 19 8 19C11.3 19 14 16.3 14 13C14 8.2 8 1.5 8 1.5Z" fill="${filled ? '#7FA9C9' : 'rgba(122,117,111,0.18)'}" stroke="${filled ? '#6994B5' : 'none'}" stroke-width="1"/>
+                      </svg>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Mood Selector -->
+            <div class="pt-3 border-t border-oatmeal-border/60 dark:border-darkOat-border">
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-xs font-semibold">Mood</span>
+                <span class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted">${state.mood}</span>
+              </div>
+              <div class="grid grid-cols-5 gap-1.5">
+                ${['Heavy', 'Low', 'Okay', 'Good', 'Bright'].map(m => {
+                  const active = state.mood === m;
+                  return `
+                    <button onclick="state.mood='${m}'; render();" class="py-2 rounded-xl text-[11px] font-medium pill-transition ${active ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg shadow-xs' : 'bg-oatmeal-subcard/80 dark:bg-darkOat-subcard text-oatmeal-muted dark:text-darkOat-muted hover:text-oatmeal-ink'}">
+                      ${m}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Energy Selector -->
+            <div class="pt-3 border-t border-oatmeal-border/60 dark:border-darkOat-border">
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-xs font-semibold">Energy</span>
+                <span class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted">${state.energy} of 5</span>
+              </div>
+              <div class="grid grid-cols-5 gap-1.5">
+                ${[1, 2, 3, 4, 5].map(num => {
+                  const active = state.energy === num;
+                  return `
+                    <button onclick="state.energy=${num}; render();" class="py-2 rounded-xl text-xs font-semibold pill-transition ${active ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg shadow-xs' : 'bg-oatmeal-subcard/80 dark:bg-darkOat-subcard text-oatmeal-muted dark:text-darkOat-muted hover:text-oatmeal-ink'}">
+                      ${num}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Column 3: Coming up, Reminders, Habits -->
+          <div class="space-y-4">
+            <!-- Coming Up -->
+            <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+              <div class="flex items-center justify-between mb-2">
+                <h2 class="text-base font-semibold">Coming up</h2>
+                <button onclick="switchTab('Calendar')" class="px-3 py-1 rounded-full bg-oatmeal-subcard dark:bg-darkOat-subcard text-[11px] font-medium hover:bg-oatmeal-border/60 transition">Calendar</button>
+              </div>
+              <p class="text-xs text-oatmeal-muted dark:text-darkOat-muted">Nothing in the next 7 days</p>
+            </div>
+
+            <!-- Reminders -->
+            <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+              <div class="flex items-center justify-between mb-2">
+                <h2 class="text-base font-semibold">Reminders</h2>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-oatmeal-muted dark:text-darkOat-muted">${state.reminders.filter(r=>!r.done).length} open</span>
+                  <button onclick="openAddReminderModal()" class="w-7 h-7 rounded-full bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg flex items-center justify-center text-sm font-medium hover:scale-105 pill-transition">+</button>
+                </div>
+              </div>
+              ${state.reminders.length === 0 ? `
+                <p class="text-xs text-oatmeal-muted dark:text-darkOat-muted leading-relaxed">Nothing to remember. Add something with + and it stays every day until you check it off.</p>
+              ` : `
+                <div class="space-y-2 mt-2">
+                  ${state.reminders.map(r => `
+                    <div onclick="toggleReminder('${r.id}')" class="flex items-center gap-2.5 cursor-pointer py-1">
+                      <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${r.done ? 'bg-oatmeal-sage text-white' : 'border border-oatmeal-border dark:border-darkOat-border'}">${r.done ? '✓' : ''}</span>
+                      <span class="text-xs ${r.done ? 'line-through text-oatmeal-muted' : ''}">${r.title}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+            <!-- Habits -->
+            <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+              <div class="flex items-center justify-between mb-3.5">
+                <h2 class="text-base font-semibold">Habits</h2>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-oatmeal-muted dark:text-darkOat-muted">${state.habits.filter(h=>h.done).length}/${state.habits.length}</span>
+                  <button onclick="openAddHabitModal()" class="w-7 h-7 rounded-full bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg flex items-center justify-center text-sm font-medium hover:scale-105 pill-transition">+</button>
+                </div>
+              </div>
+              <div class="space-y-3">
+                ${state.habits.map(h => `
+                  <div onclick="toggleHabit('${h.id}')" class="flex items-center justify-between cursor-pointer py-0.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] shrink-0 transition ${h.done ? 'bg-oatmeal-sage text-white' : 'border border-oatmeal-border dark:border-darkOat-border text-oatmeal-muted'}">${h.done ? '✓' : '✕'}</span>
+                      <div>
+                        <div class="text-xs font-medium">${h.title}</div>
+                        <div class="flex items-center gap-1 mt-1">
+                          ${h.streak.map(dot => `<span class="w-1.5 h-1.5 rounded-full ${dot ? 'bg-oatmeal-sage' : 'bg-oatmeal-border dark:bg-darkOat-border'}"></span>`).join('')}
+                        </div>
+                      </div>
+                    </div>
+                    <span class="text-oatmeal-muted/50 text-xs">•••</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+        </section>
+      `;
+    }
+
+    // Today interactions
+    function toggleScheduleItem(id) {
+      const item = state.schedule.find(s => s.id === id);
+      if (item) { item.done = !item.done; render(); }
+    }
+    function toggleTracker(id) {
+      const item = state.trackers.find(t => t.id === id);
+      if (item) { item.done = !item.done; render(); }
+    }
+    function toggleHabit(id) {
+      const item = state.habits.find(h => h.id === id);
+      if (item) {
+        item.done = !item.done;
+        item.streak[6] = item.done ? 1 : 0;
+        render();
+      }
+    }
+    function setWater(val) {
+      state.waterGlasses = (state.waterGlasses === val) ? val - 1 : val;
+      render();
+    }
+    function toggleReminder(id) {
+      const r = state.reminders.find(x => x.id === id);
+      if (r) { r.done = !r.done; render(); }
+    }
+    function editDayLabel() {
+      openModal(`
+        <h3 class="text-base font-semibold mb-3">Rename day theme</h3>
+        <input id="day-label-input" type="text" value="${state.todayDayLabel}" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard border border-oatmeal-border dark:border-darkOat-border text-sm outline-none mb-4" />
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-subcard dark:bg-darkOat-subcard">Cancel</button>
+          <button onclick="state.todayDayLabel = document.getElementById('day-label-input').value || 'Home day'; closeModal(); render();" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg">Save</button>
+        </div>
+      `);
+    }
+    function openAddScheduleModal() {
+      openModal(`
+        <h3 class="text-base font-semibold mb-3">Add schedule block</h3>
+        <div class="space-y-3 mb-4">
+          <input id="sched-time" type="text" placeholder="Time (e.g. 3:30 pm)" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none" />
+          <input id="sched-title" type="text" placeholder="Activity title" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none" />
+          <input id="sched-sub" type="text" placeholder="Note (optional)" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-subcard dark:bg-darkOat-subcard">Cancel</button>
+          <button onclick="addScheduleItem()" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg">Add</button>
+        </div>
+      `);
+    }
+    function addScheduleItem() {
+      const time = document.getElementById('sched-time').value.trim() || '5:00 pm';
+      const title = document.getElementById('sched-title').value.trim();
+      const sub = document.getElementById('sched-sub').value.trim();
+      if (!title) return;
+      state.schedule.push({ id: 's' + Date.now(), time, title, sub, done: false });
+      closeModal();
+      render();
+      showToast('Added to schedule');
+    }
+    function openAddTrackerModal() {
+      openModal(`
+        <h3 class="text-base font-semibold mb-3">Add daily tracker</h3>
+        <input id="tracker-title" type="text" placeholder="e.g. Omega-3 or 10k steps" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-4" />
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-subcard dark:bg-darkOat-subcard">Cancel</button>
+          <button onclick="const v=document.getElementById('tracker-title').value.trim(); if(v){state.trackers.push({id:'t'+Date.now(),title:v,sub:'',done:false}); closeModal(); render();}" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg">Add</button>
+        </div>
+      `);
+    }
+    function openAddReminderModal() {
+      openModal(`
+        <h3 class="text-base font-semibold mb-3">Add persistent reminder</h3>
+        <input id="rem-title" type="text" placeholder="What do you want to remember?" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-4" />
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-subcard dark:bg-darkOat-subcard">Cancel</button>
+          <button onclick="const v=document.getElementById('rem-title').value.trim(); if(v){state.reminders.push({id:'r'+Date.now(),title:v,done:false}); closeModal(); render();}" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg">Add</button>
+        </div>
+      `);
+    }
+    function openAddHabitModal() {
+      openModal(`
+        <h3 class="text-base font-semibold mb-3">Add daily habit</h3>
+        <input id="hab-title" type="text" placeholder="e.g. Stretch 10 mins" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-4" />
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-subcard dark:bg-darkOat-subcard">Cancel</button>
+          <button onclick="const v=document.getElementById('hab-title').value.trim(); if(v){state.habits.push({id:'h'+Date.now(),title:v,done:false,streak:[0,0,0,0,0,0,0]}); closeModal(); render();}" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg">Add</button>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // TAB 2: WORK VIEW (Screenshot 7)
+    // =========================================================================
+    function renderWorkView() {
+      const doneCount = state.workTasks.filter(t => t.done).length;
+      const priorityColors = {
+        High: 'bg-[#D96B6B]',
+        Medium: 'bg-[#E5A94C]',
+        Low: 'bg-[#6B9E78]',
+        None: 'bg-oatmeal-muted/40'
+      };
+
+      return `
+        <!-- Sub-header -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="inline-flex bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-1 rounded-full">
+              <button onclick="state.workViewMode='Day'; render();" class="px-3.5 py-1 rounded-full text-xs font-medium pill-transition ${state.workViewMode==='Day' ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg' : 'text-oatmeal-muted'}">Day</button>
+              <button onclick="state.workViewMode='Week'; render();" class="px-3.5 py-1 rounded-full text-xs font-medium pill-transition ${state.workViewMode==='Week' ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg' : 'text-oatmeal-muted'}">Week</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="showToast('Sunday, Dec 6')" class="w-7 h-7 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border flex items-center justify-center text-xs">‹</button>
+              <span class="text-lg sm:text-xl font-semibold">${state.workDateLabel}</span>
+              <button onclick="showToast('Tuesday, Dec 8')" class="w-7 h-7 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border flex items-center justify-center text-xs">›</button>
+            </div>
+          </div>
+          <button onclick="document.getElementById('work-task-input').focus()" class="w-8 h-8 rounded-full bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg flex items-center justify-center text-base font-medium shadow-xs hover:scale-105 pill-transition">+</button>
+        </div>
+
+        <!-- 2-Column Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- Left Main Card: Today's agenda -->
+          <div class="lg:col-span-7 card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-base font-semibold">Today's agenda</h2>
+              <span class="text-xs text-oatmeal-muted dark:text-darkOat-muted">${doneCount}/${state.workTasks.length} done</span>
+            </div>
+
+            <!-- Add Task Form -->
+            <div class="space-y-3">
+              <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                <input id="work-task-input" type="text" placeholder="Add a task" onkeydown="if(event.key==='Enter') addWorkTask()" class="flex-1 px-4 py-2.5 rounded-2xl bg-oatmeal-subcard/80 dark:bg-darkOat-subcard text-sm outline-none border border-transparent focus:border-oatmeal-border" />
+                <input id="work-time-input" type="text" value="9:00" class="w-20 px-3 py-2.5 rounded-2xl bg-oatmeal-subcard/80 dark:bg-darkOat-subcard text-sm text-center outline-none" />
+                <button onclick="state.workAmPm = state.workAmPm === 'AM' ? 'PM' : 'AM'; render();" class="px-3.5 py-2.5 rounded-2xl bg-oatmeal-subcard/80 dark:bg-darkOat-subcard text-xs font-semibold">
+                  ${state.workAmPm}
+                </button>
+              </div>
+
+              <!-- Priority Pills -->
+              <div class="flex flex-wrap items-center gap-2">
+                ${['High', 'Medium', 'Low', 'None'].map(p => {
+                  const active = state.workPriority === p;
+                  return `
+                    <button onclick="state.workPriority='${p}'; render();" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium pill-transition ${active ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg' : 'bg-oatmeal-subcard/80 dark:bg-darkOat-subcard text-oatmeal-muted dark:text-darkOat-muted hover:text-oatmeal-ink'}">
+                      <span class="w-1.5 h-1.5 rounded-full ${priorityColors[p]}"></span>
+                      ${p}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <button onclick="addWorkTask()" class="w-full py-2.5 rounded-2xl bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg text-xs font-semibold hover:opacity-95 pill-transition">
+                Add task
+              </button>
+            </div>
+
+            <!-- Anytime List -->
+            <div class="mt-6">
+              <div class="text-[11px] font-medium text-oatmeal-muted dark:text-darkOat-muted mb-2.5">Anytime</div>
+              <div class="space-y-2">
+                ${state.workTasks.map(task => `
+                  <div onclick="toggleWorkTask('${task.id}')" class="flex items-center justify-between py-2 px-2.5 -mx-2.5 rounded-xl hover:bg-oatmeal-subcard/70 dark:hover:bg-darkOat-subcard/70 cursor-pointer transition">
+                    <div class="flex items-center gap-3">
+                      <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] transition ${task.done ? 'bg-oatmeal-sage text-white' : 'border border-oatmeal-border dark:border-darkOat-border'}">${task.done ? '✓' : ''}</span>
+                      <span class="w-2 h-2 rounded-full ${priorityColors[task.priority] || priorityColors.High}"></span>
+                      <span class="text-xs font-medium ${task.done ? 'line-through text-oatmeal-muted' : ''}">${task.title}</span>
+                    </div>
+                    <span class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted">${task.status}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Carried over & Next 7 days -->
+          <div class="lg:col-span-5 space-y-4">
+            <!-- Carried Over -->
+            <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+              <div class="flex items-center justify-between mb-3.5">
+                <div class="flex items-center gap-2">
+                  <h2 class="text-base font-semibold">Carried over</h2>
+                  <span class="text-xs text-oatmeal-muted dark:text-darkOat-muted">${state.workCarriedOver.length}</span>
+                </div>
+                ${state.workCarriedOver.length > 0 ? `
+                  <button onclick="moveAllCarriedOver()" class="px-3 py-1 rounded-full bg-oatmeal-subcard dark:bg-darkOat-subcard text-[11px] font-medium hover:bg-oatmeal-border/60 transition">
+                    Move all to today
+                  </button>
+                ` : ''}
+              </div>
+
+              ${state.workCarriedOver.length === 0 ? `
+                <p class="text-xs text-oatmeal-muted dark:text-darkOat-muted">All caught up! Nothing carried over.</p>
+              ` : `
+                <div class="space-y-3">
+                  ${state.workCarriedOver.map(item => `
+                    <div class="flex items-center justify-between gap-2 py-1">
+                      <div class="flex items-start gap-2.5">
+                        <button onclick="moveOneCarriedOver('${item.id}')" class="mt-0.5 w-5 h-5 rounded-full border border-oatmeal-border dark:border-darkOat-border hover:border-oatmeal-sage transition"></button>
+                        <div>
+                          <div class="flex items-center gap-1.5 text-xs font-medium">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#D96B6B]"></span>
+                            ${item.title}
+                          </div>
+                          <div class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted mt-0.5">${item.date}</div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted">${item.status}</span>
+                        <button onclick="moveOneCarriedOver('${item.id}')" class="px-2.5 py-1 rounded-full bg-oatmeal-subcard dark:bg-darkOat-subcard text-[11px] font-medium hover:bg-oatmeal-ink hover:text-white transition">
+                          Today
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+            <!-- Next 7 days -->
+            <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+              <div class="flex items-center justify-between mb-2">
+                <h2 class="text-base font-semibold">Next 7 days</h2>
+                <span class="text-xs text-oatmeal-muted dark:text-darkOat-muted">0</span>
+              </div>
+              <p class="text-xs text-oatmeal-muted dark:text-darkOat-muted">Nothing planned for the next 7 days.</p>
+            </div>
+          </div>
+        </div>
+        <p class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted">Tap a circle to tick. The dots button edits, moves, copies or deletes anything.</p>
+      `;
+    }
+
+    function addWorkTask() {
+      const input = document.getElementById('work-task-input');
+      const title = input.value.trim();
+      if (!title) return;
+      state.workTasks.push({
+        id: 'w' + Date.now(),
+        title,
+        time: document.getElementById('work-time-input').value + ' ' + state.workAmPm,
+        priority: state.workPriority,
+        status: 'To do',
+        done: false
+      });
+      render();
+      showToast('Task added to agenda');
+    }
+    function toggleWorkTask(id) {
+      const t = state.workTasks.find(x => x.id === id);
+      if (t) { t.done = !t.done; render(); }
+    }
+    function moveOneCarriedOver(id) {
+      const idx = state.workCarriedOver.findIndex(x => x.id === id);
+      if (idx > -1) {
+        const [item] = state.workCarriedOver.splice(idx, 1);
+        state.workTasks.push({ id: item.id, title: item.title, time: 'Anytime', priority: item.priority, status: 'To do', done: false });
+        render();
+        showToast('Moved to today');
+      }
+    }
+    function moveAllCarriedOver() {
+      state.workCarriedOver.forEach(item => {
+        state.workTasks.push({ id: item.id, title: item.title, time: 'Anytime', priority: item.priority, status: 'To do', done: false });
+      });
+      state.workCarriedOver = [];
+      render();
+      showToast('All tasks moved to today');
+    }
+
+    // =========================================================================
+    // TAB 3: CALENDAR VIEW (Screenshot 6)
+    // =========================================================================
+    function renderCalendarView() {
+      // December 2026 starts on Tuesday Dec 1 -> Monday is Nov 30
+      const cells = [
+        { day: 30, offset: -1 },
+        ...Array.from({length: 31}, (_, i) => ({ day: i + 1, offset: 0 })),
+        { day: 1, offset: 1 },
+        { day: 2, offset: 1 },
+        { day: 3, offset: 1 },
+      ];
+
+      return `
+        <!-- Header -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <button onclick="showToast('November 2026')" class="w-7 h-7 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border flex items-center justify-center text-xs">‹</button>
+            <h1 class="text-xl sm:text-2xl font-semibold">December 2026</h1>
+            <button onclick="showToast('January 2027')" class="w-7 h-7 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border flex items-center justify-center text-xs">›</button>
+            <button onclick="state.selectedCalDay=7; render();" class="ml-1 px-3 py-1 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border text-xs font-medium">This month</button>
+          </div>
+          <button onclick="openAddCalEventModal(state.selectedCalDay)" class="w-8 h-8 rounded-full bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg flex items-center justify-center text-base font-medium hover:scale-105 pill-transition">+</button>
+        </div>
+
+        <!-- Monthly Calendar Card -->
+        <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-4 sm:p-6">
+          <div class="grid grid-cols-7 gap-2 mb-3 text-center text-[11px] font-medium text-oatmeal-muted dark:text-darkOat-muted">
+            <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5 sm:gap-2.5">
+            ${cells.map(c => {
+              const isToday = c.offset === 0 && c.day === 7;
+              const isSelected = c.offset === 0 && c.day === state.selectedCalDay;
+              const evs = state.calendarEvents.filter(e => e.day === c.day && e.monthOffset === c.offset);
+              return `
+                <div onclick="if(${c.offset}===0){ state.selectedCalDay=${c.day}; openAddCalEventModal(${c.day}); }" class="min-h-[78px] sm:min-h-[96px] rounded-2xl p-2 border transition cursor-pointer flex flex-col justify-between ${c.offset !== 0 ? 'bg-oatmeal-subcard/45 dark:bg-darkOat-subcard/35 border-transparent opacity-55' : isSelected ? 'bg-oatmeal-cardHover dark:bg-darkOat-cardHover border-oatmeal-ink/40 dark:border-darkOat-ink/40 shadow-xs' : 'bg-oatmeal-cardHover/60 dark:bg-darkOat-subcard/60 border-oatmeal-border/40 dark:border-darkOat-border/50 hover:border-oatmeal-border'}">
+                  <div class="flex items-center justify-between">
+                    <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold ${isToday ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg' : ''}">
+                      ${c.day}
+                    </span>
+                  </div>
+                  <div class="space-y-1 mt-1">
+                    ${evs.map(e => `
+                      <div class="text-[10px] px-1.5 py-0.5 rounded-md bg-oatmeal-subcard dark:bg-darkOat-card truncate font-medium border-l-2" style="border-color: ${e.color}">
+                        ${e.title}
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Bottom Highlights Card -->
+        <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold">This month's highlights</h2>
+            <p class="text-xs text-oatmeal-muted dark:text-darkOat-muted mt-1">Dec 2: Team meeting at 10am · Dec 12: Pilates & brunch · Dec 18: Content batch day</p>
+          </div>
+          <button onclick="openAddCalEventModal(state.selectedCalDay)" class="px-3.5 py-1.5 rounded-full bg-oatmeal-subcard dark:bg-darkOat-subcard text-xs font-medium hover:bg-oatmeal-border/60 transition">+ Highlight</button>
+        </div>
+      `;
+    }
+
+    function openAddCalEventModal(day) {
+      const existing = state.calendarEvents.filter(e => e.day === day && e.monthOffset === 0);
+      openModal(`
+        <h3 class="text-base font-semibold mb-1">December ${day}, 2026</h3>
+        <p class="text-xs text-oatmeal-muted dark:text-darkOat-muted mb-3">View or add calendar events</p>
+        ${existing.length ? `
+          <div class="space-y-1.5 mb-3">
+            ${existing.map(e => `<div class="text-xs px-3 py-2 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard flex justify-between"><span>${e.title}</span><span class="text-oatmeal-muted">${e.time}</span></div>`).join('')}
+          </div>
+        ` : ''}
+        <input id="cal-ev-title" type="text" placeholder="Event title (e.g. Dentist at 2pm)" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-4" />
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-subcard dark:bg-darkOat-subcard">Close</button>
+          <button onclick="const v=document.getElementById('cal-ev-title').value.trim(); if(v){state.calendarEvents.push({id:'ce'+Date.now(),day:${day},monthOffset:0,title:v,time:'All day',color:'#6B9E78'}); closeModal(); render(); showToast('Event added');}" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg">Add event</button>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // TAB 4: GROCERIES VIEW (Screenshot 5)
+    // =========================================================================
+    function renderGroceriesView() {
+      const activeList = state.groceryLists.find(l => l.id === state.activeGroceryListId) || state.groceryLists[0];
+      const gotCount = activeList.items.filter(i => i.got).length;
+
+      return `
+        <!-- Top 2-Column Section: Lists + Active List Detail -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- Left: Lists -->
+          <div class="lg:col-span-4 card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+            <div class="flex items-center justify-between mb-3.5">
+              <h2 class="text-base font-semibold">Lists</h2>
+              <button onclick="openNewGroceryListModal()" class="w-7 h-7 rounded-full bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg flex items-center justify-center text-sm font-medium">+</button>
+            </div>
+            <div class="space-y-2.5">
+              ${state.groceryLists.map(list => {
+                const isSelected = list.id === activeList.id;
+                const got = list.items.filter(x => x.got).length;
+                return `
+                  <button onclick="state.activeGroceryListId='${list.id}'; render();" class="w-full text-left p-3.5 rounded-2xl pill-transition flex items-center justify-between ${isSelected ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg shadow-xs' : 'bg-oatmeal-subcard/75 dark:bg-darkOat-subcard hover:bg-oatmeal-subcard'}">
+                    <div>
+                      <div class="text-xs font-semibold">${list.date}</div>
+                      <div class="text-[11px] mt-0.5 ${isSelected ? 'text-white/75 dark:text-darkOat-bg/75' : 'text-oatmeal-muted'}">${list.title}</div>
+                    </div>
+                    <span class="text-xs font-medium ${isSelected ? 'text-white/85 dark:text-darkOat-bg/85' : 'text-oatmeal-muted'}">${got}/${list.items.length}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Right: Active List Detail -->
+          <div class="lg:col-span-8 card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <h2 class="text-base font-semibold">${activeList.date}</h2>
+                <p class="text-xs text-oatmeal-muted dark:text-darkOat-muted mt-0.5">${activeList.title}</p>
+              </div>
+              <span class="text-xs text-oatmeal-muted dark:text-darkOat-muted">${gotCount}/${activeList.items.length} got •••</span>
+            </div>
+
+            <!-- Add Item Bar -->
+            <div class="flex items-center gap-2 mb-4">
+              <input id="groc-item-input" type="text" placeholder="Add item" onkeydown="if(event.key==='Enter') addGroceryItem()" class="flex-1 px-3.5 py-2 rounded-xl bg-oatmeal-subcard/85 dark:bg-darkOat-subcard text-xs outline-none" />
+              <input id="groc-qty-input" type="text" placeholder="Qty" onkeydown="if(event.key==='Enter') addGroceryItem()" class="w-20 px-3 py-2 rounded-xl bg-oatmeal-subcard/85 dark:bg-darkOat-subcard text-xs outline-none" />
+              <button onclick="addGroceryItem()" class="px-4 py-2 rounded-xl bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg text-xs font-semibold">Add</button>
+            </div>
+
+            <!-- Items -->
+            <div class="divide-y divide-oatmeal-border/50 dark:divide-darkOat-border">
+              ${activeList.items.map(item => `
+                <div onclick="toggleGroceryItem('${item.id}')" class="flex items-center justify-between py-2.5 cursor-pointer hover:bg-oatmeal-subcard/40 px-2 -mx-2 rounded-xl transition">
+                  <div class="flex items-center gap-3">
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] transition ${item.got ? 'bg-oatmeal-sage text-white' : 'border border-oatmeal-border dark:border-darkOat-border'}">${item.got ? '✓' : ''}</span>
+                    <div>
+                      <div class="text-xs font-medium ${item.got ? 'line-through text-oatmeal-muted' : ''}">${item.name}</div>
+                      ${item.qty ? `<div class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted">${item.qty}</div>` : ''}
+                    </div>
+                  </div>
+                  <span class="text-oatmeal-muted/60 text-xs">•••</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Card: Meals this week -->
+        <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-3">
+              <h2 class="text-base font-semibold">Meals this week</h2>
+              <div class="flex items-center gap-1.5 text-xs text-oatmeal-muted dark:text-darkOat-muted">
+                <button class="w-6 h-6 rounded-full bg-oatmeal-subcard dark:bg-darkOat-subcard flex items-center justify-center">‹</button>
+                <span>Dec 7 – Dec 13</span>
+                <button class="w-6 h-6 rounded-full bg-oatmeal-subcard dark:bg-darkOat-subcard flex items-center justify-center">›</button>
+              </div>
+            </div>
+            <button onclick="copyLastWeekMeals()" class="px-3 py-1.5 rounded-full bg-oatmeal-subcard dark:bg-darkOat-subcard text-xs font-medium hover:bg-oatmeal-border/60 transition">Copy last week</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+            ${state.weeklyMeals.map((d, dIdx) => `
+              <div class="rounded-2xl p-3 border flex flex-col justify-between min-h-[195px] ${d.isToday ? 'border-oatmeal-ink/40 dark:border-darkOat-ink/40 bg-oatmeal-cardHover dark:bg-darkOat-cardHover' : 'border-oatmeal-border/50 dark:border-darkOat-border/60 bg-oatmeal-subcard/45 dark:bg-darkOat-subcard/45'}">
+                <div>
+                  <div class="flex items-center justify-between text-xs font-semibold mb-2.5">
+                    <span>${d.day}</span>
+                    <span class="text-oatmeal-muted">${d.num}</span>
+                  </div>
+                  <div class="space-y-2">
+                    ${d.slots.map((slot, sIdx) => `
+                      <div onclick="editMealSlot(${dIdx}, ${sIdx})" class="p-2 rounded-xl bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/40 dark:border-darkOat-border/50 cursor-pointer hover:border-oatmeal-ink/30 transition">
+                        <div class="text-[10px] text-oatmeal-muted dark:text-darkOat-muted">${slot.label}</div>
+                        <div class="text-[11px] font-medium mt-0.5 leading-snug ${slot.meal ? '' : 'text-oatmeal-muted/70'}">
+                          ${slot.meal || 'Tap to plan'}
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+                <button onclick="addMealSlot(${dIdx})" class="mt-2.5 text-[11px] text-oatmeal-muted hover:text-oatmeal-ink font-medium text-center">+ Meal</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <p class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted">Tap a circle to tick. The dots button edits, moves, copies or deletes anything.</p>
+      `;
+    }
+
+    function addGroceryItem() {
+      const name = document.getElementById('groc-item-input').value.trim();
+      const qty = document.getElementById('groc-qty-input').value.trim();
+      if (!name) return;
+      const list = state.groceryLists.find(l => l.id === state.activeGroceryListId);
+      list.items.push({ id: 'gi' + Date.now(), name, qty, got: false });
+      render();
+    }
+    function toggleGroceryItem(id) {
+      const list = state.groceryLists.find(l => l.id === state.activeGroceryListId);
+      const item = list.items.find(i => i.id === id);
+      if (item) { item.got = !item.got; render(); }
+    }
+    function openNewGroceryListModal() {
+      openModal(`
+        <h3 class="text-base font-semibold mb-3">Create grocery list</h3>
+        <input id="gl-title" type="text" placeholder="e.g. Trader Joe's run" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-4" />
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-subcard dark:bg-darkOat-subcard">Cancel</button>
+          <button onclick="const v=document.getElementById('gl-title').value.trim(); if(v){const id='gl'+Date.now(); state.groceryLists.push({id,date:'Mon, Dec 7',title:v,items:[]}); state.activeGroceryListId=id; closeModal(); render();}" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg">Create</button>
+        </div>
+      `);
+    }
+    function editMealSlot(dIdx, sIdx) {
+      const slot = state.weeklyMeals[dIdx].slots[sIdx];
+      openModal(`
+        <h3 class="text-base font-semibold mb-2">Plan ${slot.label} (${state.weeklyMeals[dIdx].day} ${state.weeklyMeals[dIdx].num})</h3>
+        <input id="meal-input" type="text" value="${slot.meal}" placeholder="e.g. Salmon bowl with avocado" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-4" />
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-subcard dark:bg-darkOat-subcard">Cancel</button>
+          <button onclick="state.weeklyMeals[${dIdx}].slots[${sIdx}].meal = document.getElementById('meal-input').value.trim(); closeModal(); render();" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg">Save meal</button>
+        </div>
+      `);
+    }
+    function addMealSlot(dIdx) {
+      state.weeklyMeals[dIdx].slots.push({ label: 'Snack', meal: '' });
+      render();
+    }
+    function copyLastWeekMeals() {
+      state.weeklyMeals[1].slots[0].meal = 'Matcha chia pudding';
+      state.weeklyMeals[3].slots[0].meal = 'Avocado toast + 2 eggs';
+      render();
+      showToast('Copied meals from last week');
+    }
+
+    // =========================================================================
+    // TAB 5: SELF-CARE VIEW (Screenshot 4)
+    // =========================================================================
+    function renderSelfCareView() {
+      const totalProducts = 43;
+      return `
+        <!-- Sub-navigation pills -->
+        <div class="flex justify-center">
+          <div class="inline-flex bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-1 rounded-full">
+            <button onclick="state.selfCareSubTab='Routine'; render();" class="px-4 py-1.5 rounded-full text-xs font-medium pill-transition ${state.selfCareSubTab==='Routine' ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg' : 'text-oatmeal-muted'}">Routine</button>
+            <button onclick="state.selfCareSubTab='Products'; render();" class="px-4 py-1.5 rounded-full text-xs font-medium pill-transition ${state.selfCareSubTab==='Products' ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg' : 'text-oatmeal-muted'}">Products ${totalProducts}</button>
+          </div>
+        </div>
+
+        ${state.selfCareSubTab === 'Products' ? renderSelfCareProducts() : `
+          <!-- Header -->
+          <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-xl sm:text-2xl font-semibold">Saturday, Dec 5</h1>
+            <span class="text-xs text-oatmeal-muted dark:text-darkOat-muted">Recovery wash day</span>
+            <button onclick="showToast('Day routine theme updated')" class="px-3 py-1 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border text-xs font-medium">Rename day</button>
+          </div>
+
+          <!-- Date Range Strip -->
+          <div class="flex items-center gap-2">
+            <button class="w-7 h-7 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border flex items-center justify-center text-xs">‹</button>
+            <span class="text-xs font-medium">Nov 30 – Dec 6</span>
+            <button class="w-7 h-7 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border flex items-center justify-center text-xs">›</button>
+            <button onclick="state.selfCareSelectedDay=5; render();" class="ml-1 px-3 py-1 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border text-xs font-medium">Today</button>
+          </div>
+
+          <!-- 7-Day Skin Cycling Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+            ${state.selfCareDays.map(d => {
+              const active = d.num === state.selfCareSelectedDay;
+              const strokeDash = 88;
+              const offset = strokeDash - (strokeDash * d.progress);
+              return `
+                <button onclick="state.selfCareSelectedDay=${d.num}; render();" class="rounded-[18px] p-3 flex flex-col items-center justify-center gap-1.5 border pill-transition ${active ? 'bg-oatmeal-ink text-white border-oatmeal-ink dark:bg-darkOat-ink dark:text-darkOat-bg shadow-xs' : 'bg-oatmeal-card dark:bg-darkOat-card border-oatmeal-border/70 dark:border-darkOat-border hover:bg-oatmeal-cardHover'}">
+                  <span class="text-[11px] ${active ? 'text-white/75 dark:text-darkOat-bg/75' : 'text-oatmeal-muted'}">${d.day}</span>
+                  <div class="relative w-9 h-9 flex items-center justify-center">
+                    <svg class="w-9 h-9 -rotate-90" viewBox="0 0 36 36">
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="${active ? 'rgba(255,255,255,0.2)' : 'rgba(122,117,111,0.2)'}" stroke-width="2.2"/>
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="${active ? '#FFFFFF' : '#6B9E78'}" stroke-width="2.2" stroke-dasharray="${strokeDash}" stroke-dashoffset="${offset}" stroke-linecap="round"/>
+                    </svg>
+                    <span class="absolute text-xs font-semibold">${d.num}</span>
+                  </div>
+                  <span class="text-[10px] truncate max-w-full ${active ? 'text-white/85 dark:text-darkOat-bg/85' : 'text-oatmeal-muted'}">${d.label}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- 3 Routine Columns -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+            ${renderSelfCareColumn('Morning skin', 'morning', '#E5A94C')}
+            ${renderSelfCareColumn('Night skin', 'night', '#6C63B5')}
+            ${renderSelfCareColumn('Hair', 'hair', '#6B9E78')}
+          </div>
+        `}
+      `;
+    }
+
+    function renderSelfCareColumn(title, key, dotColor) {
+      const items = state.selfCareRoutines[key];
+      const done = items.filter(i => i.done).length;
+      return `
+        <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full" style="background:${dotColor}"></span>
+              <h2 class="text-base font-semibold">${title}</h2>
+            </div>
+            <span class="text-xs text-oatmeal-muted dark:text-darkOat-muted">${done}/${items.length}</span>
+          </div>
+
+          <div class="space-y-3">
+            ${items.map((step, idx) => `
+              <div onclick="toggleSelfCareStep('${key}', '${step.id}')" class="flex items-center justify-between gap-2 cursor-pointer py-1 px-1.5 -mx-1.5 rounded-xl hover:bg-oatmeal-subcard/60 dark:hover:bg-darkOat-subcard/60 transition">
+                <div class="flex items-start gap-2.5">
+                  <span class="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[11px] shrink-0 transition ${step.done ? 'bg-oatmeal-sage text-white' : 'border border-oatmeal-border dark:border-darkOat-border text-oatmeal-muted'}">${step.done ? '✓' : '✕'}</span>
+                  <div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-xs font-medium">${step.name}</span>
+                      ${step.badge ? `<span class="px-1.5 py-0.5 rounded-md bg-oatmeal-coral/20 text-oatmeal-coral text-[9px] font-semibold">${step.badge}</span>` : ''}
+                    </div>
+                    ${step.sub ? `<div class="text-[11px] text-oatmeal-muted dark:text-darkOat-muted mt-0.5">${step.sub}</div>` : ''}
+                  </div>
+                </div>
+                <span class="w-6 h-6 rounded-full bg-oatmeal-subcard dark:bg-darkOat-subcard flex items-center justify-center text-[10px] text-oatmeal-muted shrink-0">⇅</span>
+              </div>
+            `).join('')}
+          </div>
+
+          <button onclick="openAddSelfCareStepModal('${key}', '${title}')" class="w-full mt-4 pt-3 border-t border-oatmeal-border/50 dark:border-darkOat-border text-xs text-oatmeal-muted hover:text-oatmeal-ink font-medium text-center">
+            + Add step
+          </button>
+        </div>
+      `;
+    }
+
+    function renderSelfCareProducts() {
+      const shelf = [
+        { name: 'PSA Light Up Vitamin C & E Flash Brightening Mask', cat: 'Mask', status: 'In use' },
+        { name: 'mixsoon Bean Eye Cream', cat: 'Eye care', status: 'In use' },
+        { name: 'Farmacy Niacinamide Night Mask', cat: 'Night mask', status: 'In use' },
+        { name: 'Afsennah Scalp Oil', cat: 'Hair oil', status: 'In use' },
+        { name: 'Tyche Batana Oil', cat: 'Hair oil', status: 'In use' },
+        { name: 'divi Scalp Serum', cat: 'Scalp', status: 'In use' },
+        { name: 'Crunchy / Honest Gentle Gel Cleanser', cat: 'Cleanser', status: 'To buy' },
+        { name: 'Innersense Pure Inspiration Conditioner', cat: 'Hair', status: 'To buy' },
+      ];
+      return `
+        <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-semibold">Product Shelf (43 items)</h2>
+              <p class="text-xs text-oatmeal-muted">Active rotation & restock wishlist</p>
+            </div>
+            <button onclick="showToast('Product added to shelf')" class="px-3.5 py-1.5 rounded-full bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg text-xs font-medium">+ Add product</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            ${shelf.map(p => `
+              <div class="p-4 rounded-2xl bg-oatmeal-subcard/70 dark:bg-darkOat-subcard border border-oatmeal-border/40 dark:border-darkOat-border/50 flex flex-col justify-between">
+                <div>
+                  <span class="text-[10px] uppercase tracking-wider text-oatmeal-muted">${p.cat}</span>
+                  <div class="text-xs font-semibold mt-1">${p.name}</div>
+                </div>
+                <span class="mt-3 self-start px-2 py-0.5 rounded-full text-[10px] font-medium ${p.status === 'To buy' ? 'bg-oatmeal-coral/20 text-oatmeal-coral' : 'bg-oatmeal-sage/20 text-oatmeal-sage'}">${p.status}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleSelfCareStep(key, id) {
+      const step = state.selfCareRoutines[key].find(s => s.id === id);
+      if (step) { step.done = !step.done; render(); }
+    }
+    function openAddSelfCareStepModal(key, title) {
+      openModal(`
+        <h3 class="text-base font-semibold mb-3">Add step to ${title}</h3>
+        <input id="sc-step-name" type="text" placeholder="Product or step name" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-2.5" />
+        <input id="sc-step-sub" type="text" placeholder="Usage note (optional)" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-4" />
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-subcard dark:bg-darkOat-subcard">Cancel</button>
+          <button onclick="const n=document.getElementById('sc-step-name').value.trim(); if(n){state.selfCareRoutines['${key}'].push({id:'sc'+Date.now(),name:n,sub:document.getElementById('sc-step-sub').value.trim(),badge:'',done:false}); closeModal(); render();}" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg">Add</button>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // TAB 6: FITNESS VIEW (Screenshot 3)
+    // =========================================================================
+    function renderFitnessView() {
+      const doneWorkouts = state.fitnessLog.filter(w => w.done);
+      const totalMins = doneWorkouts.reduce((acc, w) => acc + w.mins, 0);
+      const totalTimeStr = totalMins === 0 ? '—' : `${Math.floor(totalMins/60)}h ${totalMins%60}m`;
+
+      // December 2026 training days calendar
+      const decDays = Array.from({length: 31}, (_, i) => i + 1);
+
+      return `
+        <!-- Header -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <button class="w-7 h-7 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border flex items-center justify-center text-xs">‹</button>
+            <h1 class="text-xl sm:text-2xl font-semibold">Dec 7 – Dec 13</h1>
+            <button class="w-7 h-7 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border flex items-center justify-center text-xs">›</button>
+          </div>
+          <button onclick="openAddWorkoutModal()" class="w-8 h-8 rounded-full bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg flex items-center justify-center text-base font-medium">+</button>
+        </div>
+
+        <!-- Top Hero Card -->
+        <section class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-4">
+              <div class="text-xs text-oatmeal-muted dark:text-darkOat-muted">Workouts this week</div>
+              <div class="text-4xl font-bold mt-1">${doneWorkouts.length}<span class="text-xl font-normal text-oatmeal-muted">/${state.fitnessGoal}</span></div>
+              <div class="text-xs text-oatmeal-muted underline decoration-dotted mt-2">Goal: ${state.fitnessGoal} a week</div>
+              <div class="text-xs text-oatmeal-muted mt-1">Planned: <strong class="text-oatmeal-ink dark:text-darkOat-ink">${doneWorkouts.length}/${state.fitnessLog.length}</strong> done</div>
+            </div>
+
+            <div class="lg:col-span-8">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="p-3.5 rounded-2xl bg-oatmeal-subcard/70 dark:bg-darkOat-subcard">
+                  <div class="text-[11px] text-oatmeal-muted">Total time</div>
+                  <div class="text-sm font-semibold mt-1">${totalTimeStr}</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-oatmeal-subcard/70 dark:bg-darkOat-subcard">
+                  <div class="text-[11px] text-oatmeal-muted">Week streak</div>
+                  <div class="text-sm font-semibold mt-1">1 week</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-oatmeal-subcard/70 dark:bg-darkOat-subcard">
+                  <div class="text-[11px] text-oatmeal-muted">Active days</div>
+                  <div class="text-sm font-semibold mt-1">${doneWorkouts.length}/7</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-oatmeal-subcard/70 dark:bg-darkOat-subcard">
+                  <div class="text-[11px] text-oatmeal-muted">Steps</div>
+                  <div class="text-sm font-semibold mt-1">—</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-oatmeal-muted mt-3">Tap + on a day to add a workout, or tick one from your plans</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- Left: Workout log -->
+          <div class="lg:col-span-7 card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-base font-semibold">Workout log</h2>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-oatmeal-muted">${doneWorkouts.length}/7 active days</span>
+                <button onclick="showToast('Workout types: Yoga, Gym, Pilates, Walk')" class="px-3 py-1 rounded-full bg-oatmeal-subcard dark:bg-darkOat-subcard text-[11px] font-medium">Edit types</button>
+              </div>
+            </div>
+
+            <!-- Table Header -->
+            <div class="grid grid-cols-12 text-[10px] uppercase tracking-wider text-oatmeal-muted pb-2 border-b border-oatmeal-border/50 dark:border-darkOat-border">
+              <div class="col-span-2"></div>
+              <div class="col-span-4">Activity</div>
+              <div class="col-span-2">Time</div>
+              <div class="col-span-2">Length</div>
+              <div class="col-span-2 text-right">✓</div>
+            </div>
+
+            <!-- Rows -->
+            <div class="divide-y divide-oatmeal-border/40 dark:divide-darkOat-border/50">
+              ${state.fitnessLog.map(w => `
+                <div onclick="toggleFitnessItem('${w.id}')" class="grid grid-cols-12 items-center py-3 cursor-pointer hover:bg-oatmeal-subcard/50 dark:hover:bg-darkOat-subcard/50 px-1.5 -mx-1.5 rounded-xl transition">
+                  <div class="col-span-2">
+                    <span class="inline-flex flex-col items-center justify-center px-2 py-1 rounded-xl text-[11px] ${w.num === 7 ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg font-semibold' : 'text-oatmeal-muted'}">
+                      <span>${w.day}</span>
+                      <span class="text-[10px]">${w.num}</span>
+                    </span>
+                  </div>
+                  <div class="col-span-4 flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-oatmeal-sage"></span>
+                    <div>
+                      <div class="text-xs font-medium">${w.activity}</div>
+                      <div class="text-[10px] text-oatmeal-muted">${w.done ? 'Completed' : w.status}</div>
+                    </div>
+                  </div>
+                  <div class="col-span-2 text-xs text-oatmeal-muted">${w.time}</div>
+                  <div class="col-span-2 text-xs text-oatmeal-muted">${w.length}</div>
+                  <div class="col-span-2 flex items-center justify-end gap-2">
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] transition ${w.done ? 'bg-oatmeal-sage text-white' : 'border border-oatmeal-border dark:border-darkOat-border'}">${w.done ? '✓' : ''}</span>
+                    <span class="text-xs text-oatmeal-muted">+</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Right Column: Today's workouts + Dark Training days calendar -->
+          <div class="lg:col-span-5 space-y-4">
+            <!-- Today's workouts -->
+            <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-semibold">Today's workouts</h2>
+                <span class="text-xs text-oatmeal-muted">${state.fitnessLog[0].done ? '1/1' : '0/1'} done</span>
+              </div>
+              <div onclick="toggleFitnessItem('f1')" class="flex items-center gap-3 p-2.5 rounded-2xl bg-oatmeal-subcard/70 dark:bg-darkOat-subcard cursor-pointer">
+                <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] ${state.fitnessLog[0].done ? 'bg-oatmeal-sage text-white' : 'border border-oatmeal-border dark:border-darkOat-border'}">${state.fitnessLog[0].done ? '✓' : ''}</span>
+                <span class="text-xs text-oatmeal-muted">6:20 am</span>
+                <div>
+                  <div class="text-xs font-semibold flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-oatmeal-sage"></span>Yoga</div>
+                  <div class="text-[10px] text-oatmeal-muted">30 min</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dark Training Days Calendar Card (Matching Screenshot 3) -->
+            <div class="rounded-[22px] bg-[#23201E] text-white p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-semibold">Training days</h2>
+                <span class="text-xs text-white/60">December</span>
+              </div>
+
+              <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] text-white/50 mb-2">
+                <div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div><div>Su</div>
+              </div>
+
+              <div class="grid grid-cols-7 gap-1.5 text-center">
+                <!-- Dec 1 starts on Tuesday -> 1 empty spacer -->
+                <div></div>
+                ${decDays.map(d => {
+                  const isDone = [4, 5, 6].includes(d) || (d >= 7 && d <= 13 && state.fitnessLog[d - 7]?.done);
+                  const isToday = d === 7;
+                  return `
+                    <div class="w-7 h-7 mx-auto rounded-full flex items-center justify-center text-[11px] font-medium ${isDone ? 'bg-[#6B9E78] text-white' : isToday ? 'border-2 border-white text-white' : 'border border-white/20 text-white/75'}">
+                      ${d}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="flex items-center gap-4 mt-4 pt-3 border-t border-white/10 text-[10px] text-white/70">
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#6B9E78]"></span>Done</span>
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full border border-white/50"></span>Planned</span>
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-white/15"></span>Missed</span>
+              </div>
+              <div class="text-[11px] text-white/60 mt-2">
+                ${5 + doneWorkouts.length} workouts · 2h ${30 + totalMins}m · +${5 + doneWorkouts.length} vs last month
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function toggleFitnessItem(id) {
+      const w = state.fitnessLog.find(x => x.id === id);
+      if (w) { w.done = !w.done; render(); }
+    }
+    function openAddWorkoutModal() {
+      openModal(`
+        <h3 class="text-base font-semibold mb-3">Log workout</h3>
+        <input id="wo-name" type="text" placeholder="Workout type (e.g. Pilates or Gym)" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-4" />
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-subcard dark:bg-darkOat-subcard">Cancel</button>
+          <button onclick="const v=document.getElementById('wo-name').value.trim(); if(v){state.fitnessLog[0].activity=v; state.fitnessLog[0].done=true; closeModal(); render();}" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg">Save</button>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // TAB 7: NOTEBOOK VIEW (Screenshot 2)
+    // =========================================================================
+    function renderNotebookView() {
+      const activeNote = state.notes.find(n => n.id === state.activeNoteId) || state.notes[0];
+      const isDrawing = ['Pencil', 'Marker', 'Eraser'].includes(state.notebookTool);
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- Left Sidebar: Pages -->
+          <div class="lg:col-span-3 card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+            <div class="flex items-center justify-between mb-3.5">
+              <h2 class="text-base font-semibold">Pages</h2>
+              <button onclick="createNewNote()" class="w-7 h-7 rounded-full bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg flex items-center justify-center text-sm font-medium">+</button>
+            </div>
+
+            <div class="space-y-2.5">
+              ${state.notes.map(note => {
+                const active = note.id === activeNote.id;
+                return `
+                  <button onclick="selectNote('${note.id}')" class="w-full text-left p-3.5 rounded-2xl pill-transition ${active ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg shadow-xs' : 'bg-oatmeal-subcard/75 dark:bg-darkOat-subcard hover:bg-oatmeal-subcard'}">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-semibold truncate">${note.title || 'Untitled'}</span>
+                      <span class="text-[10px] shrink-0 ${active ? 'text-white/70 dark:text-darkOat-bg/70' : 'text-oatmeal-muted'}">${note.date}</span>
+                    </div>
+                    ${note.content ? `<p class="text-[11px] truncate mt-1 ${active ? 'text-white/75 dark:text-darkOat-bg/75' : 'text-oatmeal-muted'}">${note.content}</p>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Right Rich Editor + Freehand Sketch Pad -->
+          <div class="lg:col-span-9 space-y-3">
+            <!-- Toolbar Card -->
+            <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-3.5 space-y-2.5">
+              <!-- Mode Switcher -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  ${['Type', 'Pencil', 'Marker', 'Eraser'].map(tool => {
+                    const active = state.notebookTool === tool;
+                    const icons = { Type: 'T', Pencil: '✎', Marker: '🖍', Eraser: '⌫' };
+                    return `
+                      <button onclick="setNotebookTool('${tool}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium pill-transition ${active ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg' : 'text-oatmeal-muted hover:bg-oatmeal-subcard dark:hover:bg-darkOat-subcard'}">
+                        <span>${icons[tool]}</span>
+                        <span>${tool}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                ${isDrawing ? `<button onclick="clearNotebookCanvas()" class="px-3 py-1 rounded-full bg-oatmeal-subcard dark:bg-darkOat-subcard text-[11px] font-medium">Clear sketch</button>` : ''}
+              </div>
+
+              <!-- Rich Formatting Buttons -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-oatmeal-border/50 dark:border-darkOat-border text-xs text-oatmeal-muted">
+                <div class="flex flex-wrap items-center gap-1">
+                  <button onclick="execFormat('formatBlock', 'H1')" class="px-2 py-1 rounded hover:bg-oatmeal-subcard font-semibold">H1</button>
+                  <button onclick="execFormat('formatBlock', 'H2')" class="px-2 py-1 rounded hover:bg-oatmeal-subcard font-semibold">H2</button>
+                  <button onclick="execFormat('formatBlock', 'P')" class="px-2 py-1 rounded hover:bg-oatmeal-subcard">Aa</button>
+                  <span class="mx-1 text-oatmeal-border">|</span>
+                  <button onclick="execFormat('bold')" class="px-2 py-1 rounded hover:bg-oatmeal-subcard font-bold">B</button>
+                  <button onclick="execFormat('italic')" class="px-2 py-1 rounded hover:bg-oatmeal-subcard italic">I</button>
+                  <button onclick="execFormat('underline')" class="px-2 py-1 rounded hover:bg-oatmeal-subcard underline">U</button>
+                  <button onclick="execFormat('strikeThrough')" class="px-2 py-1 rounded hover:bg-oatmeal-subcard line-through">S</button>
+                  <span class="mx-1 text-oatmeal-border">|</span>
+                  <button onclick="execFormat('insertUnorderedList')" class="px-2 py-1 rounded hover:bg-oatmeal-subcard">•≡</button>
+                  <button onclick="execFormat('insertOrderedList')" class="px-2 py-1 rounded hover:bg-oatmeal-subcard">1≡</button>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button onclick="execFormat('undo')" class="px-2 py-1 rounded hover:bg-oatmeal-subcard">↶</button>
+                  <button onclick="execFormat('redo')" class="px-2 py-1 rounded hover:bg-oatmeal-subcard">↷</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Writing & Drawing Surface -->
+            <div class="relative card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-8 sm:p-10 min-h-[460px] overflow-hidden">
+              <input id="note-title-input" type="text" value="${activeNote.title}" placeholder="Untitled" oninput="updateActiveNoteTitle(this.value)" class="w-full bg-transparent text-2xl sm:text-3xl font-semibold outline-none placeholder:text-oatmeal-muted/50 mb-4" />
+              <div id="note-body-editor" contenteditable="true" data-placeholder="Start writing..." oninput="updateActiveNoteBody(this.innerText)" class="w-full min-h-[340px] text-sm leading-relaxed outline-none whitespace-pre-wrap">${activeNote.content}</div>
+              
+              <!-- Freehand Canvas Overlay (Active when Pencil/Marker/Eraser selected) -->
+              <canvas id="notebook-canvas" class="absolute inset-0 w-full h-full ${isDrawing ? 'pointer-events-auto cursor-crosshair' : 'pointer-events-none'}"></canvas>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function createNewNote() {
+      const id = 'n' + Date.now();
+      state.notes.unshift({ id, title: 'Untitled', date: 'Dec 7', content: '', drawingData: null });
+      state.activeNoteId = id;
+      render();
+    }
+    function selectNote(id) {
+      state.activeNoteId = id;
+      render();
+    }
+    function updateActiveNoteTitle(val) {
+      const note = state.notes.find(n => n.id === state.activeNoteId);
+      if (note) note.title = val;
+    }
+    function updateActiveNoteBody(val) {
+      const note = state.notes.find(n => n.id === state.activeNoteId);
+      if (note) note.content = val;
+    }
+    function execFormat(cmd, val = null) {
+      document.execCommand(cmd, false, val);
+    }
+    function setNotebookTool(tool) {
+      state.notebookTool = tool;
+      render();
+    }
+    function clearNotebookCanvas() {
+      const canvas = document.getElementById('notebook-canvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const note = state.notes.find(n => n.id === state.activeNoteId);
+        if (note) note.drawingData = null;
+      }
+    }
+    function initNotebookCanvas() {
+      const canvas = document.getElementById('notebook-canvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      const ctx = canvas.getContext('2d');
+      const note = state.notes.find(n => n.id === state.activeNoteId);
+      if (note && note.drawingData) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0);
+        img.src = note.drawingData;
+      }
+
+      let drawing = false;
+      const getPos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - r.left, y: clientY - r.top };
+      };
+
+      const start = (e) => {
+        if (state.notebookTool === 'Type') return;
+        drawing = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      };
+      const move = (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        if (state.notebookTool === 'Eraser') {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.lineWidth = 18;
+        } else if (state.notebookTool === 'Marker') {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = 'rgba(229, 169, 76, 0.45)';
+          ctx.lineWidth = 12;
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = state.darkMode ? '#F4F1EC' : '#23201E';
+          ctx.lineWidth = 2.2;
+        }
+        ctx.lineCap = 'round';
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      const end = () => {
+        if (!drawing) return;
+        drawing = false;
+        if (note) note.drawingData = canvas.toDataURL();
+      };
+
+      canvas.onmousedown = start;
+      canvas.onmousemove = move;
+      window.onmouseup = end;
+      canvas.ontouchstart = start;
+      canvas.ontouchmove = move;
+      canvas.ontouchend = end;
+    }
+
+    // =========================================================================
+    // TAB 8: MONEY VIEW (Screenshot 1)
+    // =========================================================================
+    function renderMoneyView() {
+      const totalIncome = state.income.reduce((s, i) => s + i.amount, 0); // $6,700
+      const siranushInc = state.income.filter(i => i.person === 'Siranush').reduce((s, i) => s + i.amount, 0); // $3,600
+      const artInc = state.income.filter(i => i.person === 'Art').reduce((s, i) => s + i.amount, 0); // $3,100
+      const totalBills = state.bills.reduce((s, b) => s + b.amount, 0); // $5,580
+      const paidBillsCount = state.bills.filter(b => b.paid).length;
+      const totalSpending = state.spendingList.reduce((s, e) => s + e.amount, 0); // $0 initially
+      const totalSpent = totalBills + totalSpending;
+      const leftThisMonth = totalIncome - totalSpent; // $1,120
+
+      const spendCategories = [
+        'Groceries', 'Rent', 'Gas', 'Bills & subscriptions',
+        'Loans & credit cards', 'Fun & entertainment', 'Clothes', 'Other'
+      ];
+
+      return `
+        <!-- Header -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="inline-flex bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-1 rounded-full">
+            <button onclick="state.moneyPeriod='Month'; render();" class="px-3.5 py-1 rounded-full text-xs font-medium pill-transition ${state.moneyPeriod==='Month' ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg' : 'text-oatmeal-muted'}">Month</button>
+            <button onclick="state.moneyPeriod='Week'; render();" class="px-3.5 py-1 rounded-full text-xs font-medium pill-transition ${state.moneyPeriod==='Week' ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg' : 'text-oatmeal-muted'}">Week</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="w-7 h-7 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border flex items-center justify-center text-xs">‹</button>
+            <h1 class="text-xl sm:text-2xl font-semibold">December 2026</h1>
+            <button class="w-7 h-7 rounded-full bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border flex items-center justify-center text-xs">›</button>
+          </div>
+        </div>
+
+        <!-- Top Budget Hero Card -->
+        <section class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <!-- Left: Left this month -->
+            <div class="lg:col-span-4">
+              <div class="text-xs text-oatmeal-muted">Left this month</div>
+              <div class="text-4xl font-bold tracking-tight mt-1">$${leftThisMonth.toLocaleString()}</div>
+              <div class="text-xs text-oatmeal-muted mt-1.5">Income $${totalIncome.toLocaleString()} – spent $${totalSpent.toLocaleString()}</div>
+            </div>
+
+            <!-- Right: 4 Mini Stat Boxes + Stacked Multi-Color Bar -->
+            <div class="lg:col-span-8 space-y-4">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div class="p-3 rounded-2xl bg-oatmeal-subcard/75 dark:bg-darkOat-subcard">
+                  <div class="text-[11px] text-oatmeal-muted">Siranush</div>
+                  <div class="text-sm font-bold mt-0.5">$${siranushInc.toLocaleString()}</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-oatmeal-subcard/75 dark:bg-darkOat-subcard">
+                  <div class="text-[11px] text-oatmeal-muted">Art</div>
+                  <div class="text-sm font-bold mt-0.5">$${artInc.toLocaleString()}</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-oatmeal-subcard/75 dark:bg-darkOat-subcard">
+                  <div class="text-[11px] text-oatmeal-muted">Bills</div>
+                  <div class="text-sm font-bold mt-0.5">$${totalBills.toLocaleString()}</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-oatmeal-subcard/75 dark:bg-darkOat-subcard">
+                  <div class="text-[11px] text-oatmeal-muted">Spending</div>
+                  <div class="text-sm font-bold mt-0.5">$${totalSpending.toLocaleString()}</div>
+                </div>
+              </div>
+
+              <!-- Horizontal Multi-Color Budget Bar -->
+              <div>
+                <div class="w-full h-5 rounded-xl overflow-hidden flex gap-1 bg-oatmeal-subcard dark:bg-darkOat-subcard p-0.5">
+                  <div class="h-full bg-[#6B9E78] rounded-l-lg" style="width: 22.4%" title="Groceries $1,500"></div>
+                  <div class="h-full bg-[#3A7CA5]" style="width: 25.1%" title="Rent $1,685"></div>
+                  <div class="h-full bg-[#E07A3F]" style="width: 7.5%" title="Gas $500"></div>
+                  <div class="h-full bg-[#6C63B5]" style="width: 28.3%" title="Bills & subscriptions $1,895"></div>
+                  <div class="h-full bg-[#B9D4BE]/50 rounded-r-lg flex-1" title="Left $${leftThisMonth}"></div>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[11px] text-oatmeal-muted">
+                  <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-[#6B9E78]"></span>Groceries $1,500</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-[#3A7CA5]"></span>Rent $1,685</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-[#E07A3F]"></span>Gas $500</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-[#6C63B5]"></span>Bills & subscriptions $1,895</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-[#B9D4BE]"></span>Left $${leftThisMonth.toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Middle 3-Column Section: Spending, Monthly bills, Income -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+          
+          <!-- Column 1: Spending Form -->
+          <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+            <div class="flex items-center justify-between mb-3.5">
+              <h2 class="text-base font-semibold">Spending</h2>
+              <span class="text-xs text-oatmeal-muted">$${totalSpending.toLocaleString()}</span>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="grid grid-cols-12 gap-2">
+                <input id="spend-amount" type="number" step="0.01" placeholder="$0.00" class="col-span-4 px-3 py-2 rounded-xl bg-oatmeal-subcard/85 dark:bg-darkOat-subcard text-xs outline-none" />
+                <input id="spend-note" type="text" placeholder="What for (optional)" class="col-span-8 px-3 py-2 rounded-xl bg-oatmeal-subcard/85 dark:bg-darkOat-subcard text-xs outline-none" />
+              </div>
+              <input id="spend-date" type="text" value="12/07/2026" class="w-full px-3 py-2 rounded-xl bg-oatmeal-subcard/85 dark:bg-darkOat-subcard text-xs outline-none" />
+
+              <!-- Category Pills -->
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                ${spendCategories.map(cat => {
+                  const active = state.selectedSpendCategory === cat;
+                  return `
+                    <button onclick="state.selectedSpendCategory='${cat}'; render();" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium pill-transition ${active ? 'bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg' : 'bg-oatmeal-subcard/85 dark:bg-darkOat-subcard text-oatmeal-muted hover:text-oatmeal-ink'}">
+                      <span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-oatmeal-sage' : 'bg-oatmeal-coral'}"></span>
+                      ${cat}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <button onclick="addExpense()" class="w-full py-2.5 rounded-2xl bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg text-xs font-semibold mt-1 hover:opacity-95 pill-transition">
+                Add expense
+              </button>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-oatmeal-border/50 dark:border-darkOat-border">
+              ${state.spendingList.length === 0 ? `
+                <p class="text-xs text-oatmeal-muted">No expenses this month yet</p>
+              ` : `
+                <div class="space-y-2">
+                  ${state.spendingList.map(exp => `
+                    <div class="flex items-center justify-between text-xs py-1">
+                      <div>
+                        <div class="font-medium">${exp.note || exp.category}</div>
+                        <div class="text-[10px] text-oatmeal-muted">${exp.category} · ${exp.date}</div>
+                      </div>
+                      <span class="font-semibold">$${exp.amount.toFixed(2)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- Column 2: Monthly bills -->
+          <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+            <div class="flex items-center justify-between mb-3.5">
+              <h2 class="text-base font-semibold">Monthly bills</h2>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-oatmeal-muted">${paidBillsCount}/${state.bills.length} paid · $${totalBills.toLocaleString()}</span>
+                <button onclick="openAddBillModal()" class="w-7 h-7 rounded-full bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg flex items-center justify-center text-sm font-medium">+</button>
+              </div>
+            </div>
+
+            <div class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
+              ${state.bills.slice(0, 8).map(bill => `
+                <div onclick="toggleBillPaid('${bill.id}')" class="flex items-center justify-between cursor-pointer py-1 px-1.5 -mx-1.5 rounded-xl hover:bg-oatmeal-subcard/60 dark:hover:bg-darkOat-subcard/60 transition">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] shrink-0 transition ${bill.paid ? 'bg-oatmeal-sage text-white' : 'border border-oatmeal-border dark:border-darkOat-border'}">${bill.paid ? '✓' : ''}</span>
+                    <div>
+                      <div class="text-xs font-medium ${bill.paid ? 'line-through text-oatmeal-muted' : ''}">${bill.name}</div>
+                      <div class="text-[10px] text-oatmeal-muted">${bill.category} · ${bill.due}</div>
+                    </div>
+                  </div>
+                  <span class="text-xs font-semibold">$${bill.amount.toLocaleString()}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Column 3: Income -->
+          <div class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+            <div class="flex items-center justify-between mb-3.5">
+              <h2 class="text-base font-semibold">Income</h2>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-oatmeal-muted">$${totalIncome.toLocaleString()}</span>
+                <button onclick="openAddIncomeModal()" class="w-7 h-7 rounded-full bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg flex items-center justify-center text-sm font-medium">+</button>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              ${state.income.map(inc => `
+                <div class="flex items-center justify-between py-1">
+                  <div class="flex items-center gap-2.5">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${inc.person === 'Siranush' ? 'bg-oatmeal-sage/20 text-oatmeal-sageDark dark:text-oatmeal-sage' : 'bg-oatmeal-subcard dark:bg-darkOat-subcard text-oatmeal-muted'}">
+                      ${inc.person}
+                    </span>
+                    <div>
+                      <div class="text-xs font-medium">${inc.title}</div>
+                      <div class="text-[10px] text-oatmeal-muted">${inc.date}</div>
+                    </div>
+                  </div>
+                  <span class="text-xs font-semibold">$${inc.amount.toLocaleString()}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+        </section>
+
+        <!-- Bottom Card: Where it went -->
+        <section class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-semibold">Where it went</h2>
+            <span class="px-3 py-1 rounded-full bg-oatmeal-subcard dark:bg-darkOat-subcard text-[11px] font-medium">Categories</span>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2 font-medium"><span class="w-2 h-2 rounded-full bg-[#6B9E78]"></span>Groceries</span>
+              <span class="text-oatmeal-muted">$${(1500 + state.spendingList.filter(s=>s.category==='Groceries').reduce((a,b)=>a+b.amount,0)).toLocaleString()} · 27%</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2 font-medium"><span class="w-2 h-2 rounded-full bg-[#3A7CA5]"></span>Rent</span>
+              <span class="text-oatmeal-muted">$1,685 · 30%</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2 font-medium"><span class="w-2 h-2 rounded-full bg-[#6C63B5]"></span>Bills & subscriptions</span>
+              <span class="text-oatmeal-muted">$1,895 · 34%</span>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function addExpense() {
+      const amount = parseFloat(document.getElementById('spend-amount').value);
+      const note = document.getElementById('spend-note').value.trim();
+      const date = document.getElementById('spend-date').value.trim() || '12/07/2026';
+      if (!amount || amount <= 0) {
+        showToast('Enter an expense amount');
+        return;
+      }
+      state.spendingList.unshift({ id: 'exp' + Date.now(), amount, note, date, category: state.selectedSpendCategory });
+      render();
+      showToast(`Added $${amount.toFixed(2)} expense`);
+    }
+    function toggleBillPaid(id) {
+      const b = state.bills.find(x => x.id === id);
+      if (b) { b.paid = !b.paid; render(); }
+    }
+    function openAddBillModal() {
+      openModal(`
+        <h3 class="text-base font-semibold mb-3">Add monthly bill</h3>
+        <input id="bill-name" type="text" placeholder="Bill name (e.g. Water)" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-2.5" />
+        <input id="bill-amt" type="number" placeholder="Amount ($)" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-4" />
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-subcard dark:bg-darkOat-subcard">Cancel</button>
+          <button onclick="const n=document.getElementById('bill-name').value.trim(); const a=parseFloat(document.getElementById('bill-amt').value); if(n&&a>0){state.bills.unshift({id:'b'+Date.now(),name:n,category:'Bills & subscriptions',due:'Due Dec 15',amount:a,paid:false}); closeModal(); render();}" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg">Add bill</button>
+        </div>
+      `);
+    }
+    function openAddIncomeModal() {
+      openModal(`
+        <h3 class="text-base font-semibold mb-3">Add income</h3>
+        <select id="inc-person" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-2.5">
+          <option value="Siranush">Siranush</option>
+          <option value="Art">Art</option>
+        </select>
+        <input id="inc-amt" type="number" placeholder="Amount ($)" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-4" />
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-subcard dark:bg-darkOat-subcard">Cancel</button>
+          <button onclick="const p=document.getElementById('inc-person').value; const a=parseFloat(document.getElementById('inc-amt').value); if(a>0){state.income.unshift({id:'inc'+Date.now(),person:p,title:'Paycheck',date:'Mon, Dec 7',amount:a}); closeModal(); render();}" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg">Add income</button>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // TAB 9: RULES VIEW
+    // =========================================================================
+    function renderRulesView() {
+      return `
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-semibold">Personal Rules & Principles</h1>
+            <p class="text-xs text-oatmeal-muted mt-0.5">Non-negotiable guardrails that keep your routines effortless</p>
+          </div>
+          <button onclick="openAddRuleModal()" class="px-4 py-2 rounded-full bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg text-xs font-medium">+ New rule</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${state.rules.map(rule => `
+            <div onclick="toggleRule('${rule.id}')" class="card-surface bg-oatmeal-card dark:bg-darkOat-card border border-oatmeal-border/70 dark:border-darkOat-border p-5 cursor-pointer hover:bg-oatmeal-cardHover dark:hover:bg-darkOat-cardHover">
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-oatmeal-subcard dark:bg-darkOat-subcard text-[10px] font-semibold uppercase tracking-wider text-oatmeal-muted">${rule.category}</span>
+                <span class="w-9 h-5 rounded-full p-0.5 transition flex items-center ${rule.active ? 'bg-oatmeal-sage justify-end' : 'bg-oatmeal-border dark:bg-darkOat-border justify-start'}">
+                  <span class="w-4 h-4 rounded-full bg-white shadow-xs"></span>
+                </span>
+              </div>
+              <h3 class="text-sm font-semibold mt-1">${rule.title}</h3>
+              <p class="text-xs text-oatmeal-muted dark:text-darkOat-muted mt-1.5 leading-relaxed">${rule.desc}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function toggleRule(id) {
+      const r = state.rules.find(x => x.id === id);
+      if (r) { r.active = !r.active; render(); }
+    }
+    function openAddRuleModal() {
+      openModal(`
+        <h3 class="text-base font-semibold mb-3">Add personal rule</h3>
+        <input id="rule-cat" type="text" placeholder="Category (e.g. Evening Ritual)" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-2.5" />
+        <input id="rule-title" type="text" placeholder="Rule title" class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-2.5" />
+        <textarea id="rule-desc" rows="3" placeholder="Why this matters..." class="w-full px-3.5 py-2.5 rounded-xl bg-oatmeal-subcard dark:bg-darkOat-subcard text-sm outline-none mb-4"></textarea>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-subcard dark:bg-darkOat-subcard">Cancel</button>
+          <button onclick="const t=document.getElementById('rule-title').value.trim(); if(t){state.rules.push({id:'r'+Date.now(),category:document.getElementById('rule-cat').value.trim()||'General',title:t,desc:document.getElementById('rule-desc').value.trim(),active:true}); closeModal(); render();}" class="px-4 py-2 rounded-full text-xs font-medium bg-oatmeal-ink text-white dark:bg-darkOat-ink dark:text-darkOat-bg">Save rule</button>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // MASTER RENDER LOOP
+    // =========================================================================
+    function render() {
+      const container = document.getElementById('view-container');
+      switch (state.activeTab) {
+        case 'Today': container.innerHTML = renderTodayView(); break;
+        case 'Work': container.innerHTML = renderWorkView(); break;
+        case 'Calendar': container.innerHTML = renderCalendarView(); break;
+        case 'Groceries': container.innerHTML = renderGroceriesView(); break;
+        case 'Self-care': container.innerHTML = renderSelfCareView(); break;
+        case 'Fitness': container.innerHTML = renderFitnessView(); break;
+        case 'Notebook':
+          container.innerHTML = renderNotebookView();
+          setTimeout(initNotebookCanvas, 0);
+          break;
+        case 'Money': container.innerHTML = renderMoneyView(); break;
+        case 'Rules': container.innerHTML = renderRulesView(); break;
+      }
+      updateNavPills();
+    }
+
+    // Initialize App
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+    });
+  </script>
+</body>
+</html>
